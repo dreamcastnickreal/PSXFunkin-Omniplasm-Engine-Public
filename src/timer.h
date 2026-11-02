@@ -12,6 +12,7 @@
 
 //Timer state
 extern u32 frame_count, animf_count;
+extern u32 timer_count, timer_persec;
 extern fixed_t timer_sec, timer_dt;
 extern boolean timer_pal;
 

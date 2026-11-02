@@ -23,8 +23,10 @@
 		XA_Where_Are_You, 0,
 		false,
 		false,
+		false,
 		
-		StageId_4_2, 0
+		StageId_4_2, 0,
+		"WHEREAREYOU",
 	},
 	{ //StageId_4_2 (Eruption)
 		//Characters
@@ -46,8 +48,10 @@
 		XA_Eruption, 2,
 		false,
 		false,
+		false,
 		
-		StageId_4_3, 0
+		StageId_4_3, 0,
+		"ERUPTION",
 	},
 	{ //StageId_4_3 (Kaio-Ken)
 		//Characters
@@ -69,16 +73,18 @@
 		XA_Kaioken, 0,
 		false,
 		false,
+		false,
 		
-		StageId_4_3, 0
+		StageId_4_3, 0,
+		"KAIOKEN",
 	},
 	{ //StageId_4_4 (Ferocious)
 		//Characters
-		{Char_BF_New,    FIXED_DEC(60,1),  FIXED_DEC(100,1), FIXED_DEC(1,1)},
+		{Char_3DBF_New,    FIXED_DEC(60,1),  FIXED_DEC(100,1), FIXED_DEC(1,1)},
 		{NULL},
 		{Char_Dad_New, FIXED_DEC(-120,1),  FIXED_DEC(100,1), FIXED_DEC(1,1)},
 		{NULL},
-		{Char_GF_New,     FIXED_DEC(0,1),  FIXED_DEC(-10,1), FIXED_DEC(1,1)},
+		{NULL},
 		
 		//Stage background
 		Back_Dummy_New,
@@ -92,8 +98,10 @@
 		XA_Ferocious, 2,
 		false,
 		true,
+		false,
 		
-		StageId_4_4, 0
+		StageId_4_4, 0,
+		"FEROCIOUS",
 	},
 	{ //StageId_4_5 (Monochrome)
 		//Characters
@@ -101,7 +109,7 @@
 		{NULL},
 		{Char_Dad_New, FIXED_DEC(-120,1),  FIXED_DEC(100,1), FIXED_DEC(1,1)},
 		{NULL},
-		{Char_GF_New,     FIXED_DEC(0,1),  FIXED_DEC(-10,1), FIXED_DEC(1,1)},
+		{NULL},
 		
 		//Stage background
 		Back_Dummy_New,
@@ -115,8 +123,10 @@
 		XA_Monochrome, 0,
 		false,
 		false,
+		false,
 		
-		StageId_4_5, 0
+		StageId_4_5, 0,
+		"MONOCHROME",
 	},
 	{ //StageId_4_6 (Triple Trouble)
 		//Characters
@@ -138,8 +148,10 @@
 		XA_TripleTrouble, 2,
 		true,
 		true,
+		false,
 		
-		StageId_4_6, 0
+		StageId_4_6, 0,
+		"TRIPLETRBL",
 	},
 	{ //StageId_4_7 (Unbeatable)
 		//Characters
@@ -161,8 +173,10 @@
 		XA_Unbeatable, 0,
 		false,
 		false,
+		false,
 		
-		StageId_4_7, 0
+		StageId_4_7, 0,
+		"UNBEATABLE",
 	},
 	{ //StageId_4_8 (All Stars)
 		//Characters
@@ -173,7 +187,7 @@
 		{Char_GF_New,     FIXED_DEC(0,1),  FIXED_DEC(-10,1), FIXED_DEC(1,1)},
 		
 		//Stage background
-		Back_Stars_Act1_New,
+		Back_Dummy_New,
 		
 		//Camera Offset (X, Y, Scale)
 		FIXED_DEC(0,1), FIXED_DEC(0,1), FIXED_DEC(1,1),
@@ -184,6 +198,58 @@
 		XA_AllStars, 2,
 		false,
 		false,
+		false,
 		
-		StageId_4_8, 0
+		StageId_4_8, 0,
+		"ALLSTARS",
+	},
+	{ //StageId_4_9 (Ticking)
+		//Characters
+		{Char_GABF_New,    FIXED_DEC(60,1),  FIXED_DEC(100,1), FIXED_DEC(1,1)},
+		{NULL},
+		{Char_Ticking_New, FIXED_DEC(-120,1),  FIXED_DEC(100,1), FIXED_DEC(1,1)},
+		{NULL},
+		{Char_GF_New,     FIXED_DEC(0,1),  FIXED_DEC(-10,1), FIXED_DEC(1,1)},
+		
+		//Stage background
+		Back_Dummy_New,
+		
+		//Camera Offset (X, Y, Scale)
+		FIXED_DEC(0,1), FIXED_DEC(0,1), FIXED_DEC(1,1),
+		
+		//Song info
+		{FIXED_DEC(549,100),FIXED_DEC(549,100),FIXED_DEC(549,100)},
+		4, 9,
+		XA_Ticking, 0,
+		false,
+		false,
+		true,
+		
+		StageId_4_10, 0,
+		"TICKING",
+	},
+	{ //StageId_4_10 (Cuberoot)
+		//Characters
+		{Char_BF_New,    FIXED_DEC(60,1),  FIXED_DEC(100,1), FIXED_DEC(1,1)},
+		{NULL},
+		{Char_Dad_New, FIXED_DEC(-120,1),  FIXED_DEC(100,1), FIXED_DEC(1,1)},
+		{NULL},
+		{Char_GF_New,     FIXED_DEC(0,1),  FIXED_DEC(-10,1), FIXED_DEC(1,1)},
+		
+		//Stage background
+		Back_Dummy_New,
+		
+		//Camera Offset (X, Y, Scale)
+		FIXED_DEC(0,1), FIXED_DEC(0,1), FIXED_DEC(1,1),
+		
+		//Song info
+		{FIXED_DEC(345,100),FIXED_DEC(345,100),FIXED_DEC(345,100)},
+		4, 10,
+		XA_Cuberoot, 2,
+		false,
+		false,
+		true,
+		
+		StageId_4_10, 0,
+		"CUBEROOT",
 	},

@@ -1,0 +1,14 @@
+{
+  "format": "psxfunkin-arc-input-v1",
+  "archive": "main",
+  "character": "Logan",
+  "entries": [
+    {
+      "sheet": "logan0",
+      "png": "logan0.png",
+      "tim": "logan0.tim",
+      "metadata": "logan0.png.txt",
+      "source_group": "Idle"
+    }
+  ]
+}

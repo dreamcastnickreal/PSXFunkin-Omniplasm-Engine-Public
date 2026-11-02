@@ -23,6 +23,8 @@ void IO_FindFile(CdlFILE *file, const char *path);
 void IO_SeekFile(CdlFILE *file);
 IO_Data IO_ReadFile(CdlFILE *file);
 IO_Data IO_AsyncReadFile(CdlFILE *file);
+//Completes an async read and inflates a legacy ZAR4 asset when necessary.
+IO_Data IO_FinishAsyncReadFile(CdlFILE *file, IO_Data buffer);
 IO_Data IO_Read(const char *path);
 IO_Data IO_AsyncRead(const char *path);
 boolean IO_IsSeeking(void);

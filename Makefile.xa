@@ -2,6 +2,7 @@ all: \
   iso/music/menu1.xa \
   iso/music/menu2.xa \
   iso/music/menu3.xa \
+  iso/music/menu4.xa \
   iso/music/week1a.xa \
   iso/music/week1b.xa \
   iso/music/week2a.xa \
@@ -12,6 +13,8 @@ all: \
   iso/music/mod1b.xa \
   iso/music/mod1c.xa \
   iso/music/mod1d.xa \
+  iso/music/mod1e.xa \
+  iso/music/mod2a.xa \
   iso/music/aethos1.xa \
   iso/music/aethos2.xa \
   iso/music/aethos3.xa \
@@ -28,6 +31,8 @@ iso/music/menu1.xa: iso/music/freaky.xa iso/music/gameover.xa
 iso/music/menu2.xa: iso/music/freaky.xa iso/music/gameover.xa
 
 iso/music/menu3.xa: iso/music/freaky.xa iso/music/gameover.xa
+
+iso/music/menu4.xa: iso/music/freaky.xa iso/music/gameover.xa
 
 iso/music/week1a.xa: iso/music/bopeebo/Inst.xa iso/music/bopeebo/Vocals.xa iso/music/fresh/Inst.xa iso/music/fresh/Vocals.xa
 
@@ -48,6 +53,10 @@ iso/music/mod1b.xa: iso/music/kaioken/Inst.xa iso/music/kaioken/Vocals.xa iso/mu
 iso/music/mod1c.xa: iso/music/monochrome/Inst.xa iso/music/monochrome/Vocals.xa iso/music/triple-trouble/Inst.xa iso/music/triple-trouble/Vocals.xa
 
 iso/music/mod1d.xa: iso/music/unbeatable/Inst.xa iso/music/unbeatable/Vocals.xa iso/music/all-stars/Inst.xa iso/music/all-stars/Vocals.xa
+
+iso/music/mod1e.xa: iso/music/ticking/Inst.xa iso/music/ticking/Voices.xa iso/music/cuberoot/Inst.xa iso/music/cuberoot/Voices.xa 
+
+iso/music/mod2a.xa: iso/music/applecore/Inst.xa iso/music/applecore/Voices.xa iso/music/frustration/Inst.xa iso/music/frustration/Voices.xa
 
 iso/music/aethos1.xa: iso/music/aethos/Inst.xa iso/music/aethos/Voices.xa iso/music/rotten-smoothie/Inst.xa iso/music/rotten-smoothie/Voices.xa
 

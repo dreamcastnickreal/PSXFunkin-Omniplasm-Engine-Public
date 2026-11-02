@@ -1,0 +1,9 @@
+marvin0.tim|marvin0.png|marvin0.png.txt
+marvin1.tim|marvin1.png|marvin1.png.txt
+marvin2.tim|marvin2.png|marvin2.png.txt
+marvin3.tim|marvin3.png|marvin3.png.txt
+marvin4.tim|marvin4.png|marvin4.png.txt
+marvin5.tim|marvin5.png|marvin5.png.txt
+marvin6.tim|marvin6.png|marvin6.png.txt
+marvin7.tim|marvin7.png|marvin7.png.txt
+marvin8.tim|marvin8.png|marvin8.png.txt

@@ -1,0 +1,4 @@
+1 xa applecore/Voices.xa 1 0
+1 xa applecore/Inst.xa 1 1
+1 xa frustration/Voices.xa 1 2
+1 xa frustration/Inst.xa 1 3

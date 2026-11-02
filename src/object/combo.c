@@ -4,6 +4,10 @@
   file, You can obtain one at http://mozilla.org/MPL/2.0/.
 */
 
+//Combo/splash objects spawn per note hit: route them through the fixed
+//entry pool (see mem.h) instead of heap-scanning Mem_Alloc every hit.
+#define MEM_POOL
+
 #include "combo.h"
 
 #include "../mem.h"
@@ -35,7 +39,7 @@ boolean Obj_Combo_Tick(Object *obj)
 			FIXED_DEC(80,1),
 			(FIXED_DEC(32,1) * clipp) >> 4
 		};
-		if (stage.stage_id >= StageId_1_1 && stage.stage_id <= StageId_5_6)
+		if (stage.stage_id >= StageId_1_1 && stage.stage_id <= StageId_6_6)
 			Stage_DrawTex(&stage.tex_hud0, &hit_src, &hit_dst, stage.camera.bzoom, stage.camera.hudangle);
 			
 		//Apply gravity
@@ -66,7 +70,7 @@ boolean Obj_Combo_Tick(Object *obj)
 			FIXED_DEC(60,1),
 			(FIXED_DEC(24,1) * clipp) >> 4
 		};
-		if (stage.stage_id >= StageId_1_1 && stage.stage_id <= StageId_5_6)
+		if (stage.stage_id >= StageId_1_1 && stage.stage_id <= StageId_6_6)
 			Stage_DrawTex(&stage.tex_hud0, &combo_src, &combo_dst, stage.camera.bzoom, stage.camera.hudangle);
 		
 		//Apply gravity
@@ -105,7 +109,7 @@ boolean Obj_Combo_Tick(Object *obj)
 				FIXED_DEC(24,1),
 				(FIXED_DEC(24,1) * clipp) >> 4
 			};
-			if (stage.stage_id >= StageId_1_1 && stage.stage_id <= StageId_5_6)
+			if (stage.stage_id >= StageId_1_1 && stage.stage_id <= StageId_6_6)
 				Stage_DrawTex(&stage.tex_hud0, &num_src, &num_dst, stage.camera.bzoom, stage.camera.hudangle);
 			
 			//Apply gravity
@@ -236,7 +240,7 @@ Obj_Combo *Obj_Combo_New(fixed_t x, fixed_t y, u8 hit_type, u32 combo)
 	(void)x;
 	
 	//Allocate new object
-	Obj_Combo *this = (Obj_Combo*)Mem_Alloc(sizeof(Obj_Combo));
+	Obj_Combo *this = (Obj_Combo*)Mem_PoolAlloc(sizeof(Obj_Combo));
 	if (this == NULL)
 		return NULL;
 	

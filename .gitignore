@@ -41,6 +41,8 @@ iso/**/*.xa
 iso/**/*.XA
 iso/**/*.cht
 iso/**/*.CHT
+iso/**/*.mch
+iso/**/*.MCH
 iso/**/*.str
 iso/**/*.STR
 iso/**/*.vag

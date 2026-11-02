@@ -10,8 +10,8 @@
 #include "psx.h"
 #include "fixed.h"
 
-// EVENTS flags (Psych-compatible subset)
-#define EVENTS_FLAG_VARIANT 0xFFFC
+// Packed chart event flags
+#define EVENTS_FLAG_VARIANT 0x000FFFFC
 
 #define EVENTS_FLAG_SPEED     (1 << 2) // Change Scroll Speed
 #define EVENTS_FLAG_GF        (1 << 3) // Set GF Speed
@@ -60,5 +60,3 @@ void Events_Load(void);
 void Events_DrawLyrics(void);
 
 #endif
-
-

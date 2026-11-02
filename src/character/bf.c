@@ -620,6 +620,7 @@ void Char_BF_SetAnim(Character *character, u8 anim)
 			character->focus_zoom = FIXED_DEC(125,100);
 			break;
 		case PlayerAnim_Dead2:
+			this->arc_dead = IO_FinishAsyncReadFile(&this->file_dead_arc, this->arc_dead);
 			//Unload main.arc
 			Mem_Free(this->arc_main);
 			this->arc_main = this->arc_dead;

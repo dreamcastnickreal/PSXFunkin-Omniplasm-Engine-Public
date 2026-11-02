@@ -23,6 +23,7 @@ all: \
 	iso/stage/hud0.tim \
 	iso/stage/grid/grid0.tim \
 	iso/stage/grid/grid1.tim \
+	iso/stage/grid/grid2.tim \
 	iso/stage/hudextra.tim \
 	iso/stage/phase3.tim \
 	iso/stage/pause.tim \
@@ -30,13 +31,18 @@ all: \
 	iso/characters/bf/dead.arc \
 	iso/characters/3dbf/main.arc \
 	iso/characters/3dbf/dead.arc \
+	iso/characters/gabf/main.arc \
+	iso/characters/gabf/dead.arc \
 	iso/characters/apple/main.arc \
 	iso/characters/apple/dead.arc \
+	iso/characters/marvin/main.arc \
+	iso/characters/marvin/dead.arc \
 	iso/characters/dad/main.arc \
 	iso/characters/spook/main.arc \
 	iso/characters/pico/main.arc \
 	iso/characters/monster/main.arc \
 	iso/characters/exep3/main.arc \
+	iso/characters/ticking/main.arc \
 	iso/characters/ultram/main.arc \
 	iso/characters/orange/main.arc \
 	iso/characters/jerry/main.arc \
@@ -44,7 +50,6 @@ all: \
 	iso/characters/gf/tut.arc \
 	iso/characters/gf/speaker.tim \
 	iso/characters/logan/main.arc \
-	iso/characters/logan/eyes.tim \
 	iso/characters/abot/body.arc \
 	iso/characters/abot/viz.arc \
 	iso/characters/abot/bg.arc \
@@ -82,9 +87,17 @@ iso/characters/bf/dead.arc: iso/characters/bf/dead1.tim iso/characters/bf/dead2.
 iso/characters/3dbf/main.arc: iso/characters/3dbf/3dbf0.tim iso/characters/3dbf/3dbf1.tim iso/characters/3dbf/3dbf2.tim iso/characters/3dbf/3dbf3.tim iso/characters/3dbf/3dbf4.tim iso/characters/3dbf/3dbf5.tim iso/characters/3dbf/3dbf6.tim iso/characters/3dbf/3dbf7.tim iso/characters/3dbf/3dbf8.tim
 iso/characters/3dbf/dead.arc: iso/characters/3dbf/dead0.tim iso/characters/3dbf/dead1.tim iso/characters/3dbf/dead2.tim iso/characters/3dbf/dead3.tim iso/characters/3dbf/dead4.tim iso/characters/3dbf/dead5.tim iso/characters/3dbf/dead6.tim iso/characters/3dbf/dead7.tim iso/characters/3dbf/dead8.tim iso/characters/3dbf/dead9.tim iso/characters/3dbf/dead10.tim iso/characters/3dbf/dead11.tim iso/characters/3dbf/dead12.tim iso/characters/3dbf/dead13.tim iso/characters/3dbf/retry.tim
 
+# Golden Apple BF
+iso/characters/gabf/main.arc: iso/characters/gabf/gabf0.tim iso/characters/gabf/gabf1.tim iso/characters/gabf/gabf2.tim iso/characters/gabf/gabf3.tim iso/characters/gabf/gabf4.tim iso/characters/gabf/gabf5.tim iso/characters/gabf/gabf6.tim iso/characters/gabf/gabf7.tim iso/characters/gabf/gabf8.tim iso/characters/gabf/gabf9.tim iso/characters/gabf/gabf10.tim iso/characters/gabf/gabf11.tim iso/characters/gabf/gabf12.tim iso/characters/gabf/gabf13.tim iso/characters/gabf/gabf14.tim iso/characters/gabf/gabf15.tim iso/characters/gabf/gabf16.tim iso/characters/gabf/gabf17.tim iso/characters/gabf/gabf18.tim iso/characters/gabf/gabf19.tim iso/characters/gabf/gabf20.tim iso/characters/gabf/gabf21.tim iso/characters/gabf/gabf22.tim
+iso/characters/gabf/dead.arc: iso/characters/gabf/dead0.tim iso/characters/gabf/dead1.tim iso/characters/gabf/dead2.tim iso/characters/gabf/dead3.tim iso/characters/gabf/dead4.tim iso/characters/gabf/dead5.tim iso/characters/gabf/dead6.tim iso/characters/gabf/dead7.tim iso/characters/gabf/dead8.tim iso/characters/gabf/dead9.tim iso/characters/gabf/retry.tim
+
 # Apple
 iso/characters/apple/main.arc: iso/characters/apple/apple0.tim iso/characters/apple/apple1.tim iso/characters/apple/apple2.tim iso/characters/apple/apple3.tim iso/characters/apple/apple4.tim iso/characters/apple/apple5.tim iso/characters/apple/real0.tim iso/characters/apple/real1.tim iso/characters/apple/real2.tim iso/characters/apple/real3.tim iso/characters/apple/real4.tim iso/characters/apple/real5.tim iso/characters/apple/real6.tim iso/characters/apple/real7.tim iso/characters/apple/real8.tim iso/characters/apple/dead0.tim
 iso/characters/apple/dead.arc: iso/characters/apple/dead1.tim iso/characters/apple/dead2.tim iso/characters/apple/retry.tim
+
+# Marvin
+iso/characters/marvin/main.arc: iso/characters/marvin/marvin0.tim iso/characters/marvin/marvin1.tim iso/characters/marvin/marvin2.tim iso/characters/marvin/marvin3.tim iso/characters/marvin/marvin4.tim iso/characters/marvin/marvin5.tim iso/characters/marvin/marvin6.tim iso/characters/marvin/marvin7.tim iso/characters/marvin/marvin8.tim 
+iso/characters/marvin/dead.arc: iso/characters/marvin/dead0.tim iso/characters/marvin/dead1.tim iso/characters/marvin/dead2.tim iso/characters/marvin/dead3.tim iso/characters/marvin/dead4.tim iso/characters/marvin/dead5.tim iso/characters/marvin/dead6.tim iso/characters/marvin/dead7.tim iso/characters/marvin/dead8.tim iso/characters/marvin/dead9.tim iso/characters/marvin/dead10.tim iso/characters/marvin/dead11.tim iso/characters/marvin/dead12.tim iso/characters/marvin/dead13.tim iso/characters/marvin/retry.tim 
 
 # Dad
 iso/characters/dad/main.arc: iso/characters/dad/idle0.tim iso/characters/dad/idle1.tim iso/characters/dad/left.tim iso/characters/dad/down.tim iso/characters/dad/up.tim iso/characters/dad/right.tim
@@ -104,17 +117,20 @@ iso/characters/exep3/main.arc: iso/characters/exep3/eggy0.tim iso/characters/exe
 # All Stars
 iso/characters/ultram/main.arc: iso/characters/ultram/ultram0.tim iso/characters/ultram/ultram1.tim iso/characters/ultram/ultram2.tim iso/characters/ultram/ultram3.tim iso/characters/ultram/ultram4.tim iso/characters/ultram/ultram5.tim iso/characters/ultram/ultram6.tim iso/characters/ultram/ultram7.tim iso/characters/ultram/ultram8.tim iso/characters/ultram/ultram9.tim iso/characters/ultram/ultram10.tim iso/characters/ultram/ultram11.tim iso/characters/ultram/ultram12.tim iso/characters/ultram/ultram13.tim iso/characters/ultram/ultram14.tim iso/characters/ultram/ultram15.tim iso/characters/ultram/ultram16.tim iso/characters/ultram/ultram17.tim iso/characters/ultram/ultram18.tim iso/characters/ultram/ultram19.tim iso/characters/ultram/ultram20.tim iso/characters/ultram/ultram21.tim 
 
+# Ticking Entity
+iso/characters/ticking/main.arc: iso/characters/ticking/ticking0.tim iso/characters/ticking/ticking1.tim iso/characters/ticking/ticking2.tim iso/characters/ticking/ticking3.tim iso/characters/ticking/ticking4.tim iso/characters/ticking/ticking5.tim iso/characters/ticking/ticking6.tim iso/characters/ticking/ticking7.tim iso/characters/ticking/ticking8.tim iso/characters/ticking/ticking9.tim iso/characters/ticking/tickin10.tim iso/characters/ticking/tickin11.tim iso/characters/ticking/tickin12.tim iso/characters/ticking/tickin13.tim iso/characters/ticking/tickin14.tim iso/characters/ticking/tickin15.tim iso/characters/ticking/tickin16.tim iso/characters/ticking/tickin17.tim iso/characters/ticking/tickin18.tim iso/characters/ticking/tickin19.tim iso/characters/ticking/tickin20.tim iso/characters/ticking/tickin21.tim iso/characters/ticking/tickin22.tim iso/characters/ticking/tickin23.tim iso/characters/ticking/tickin24.tim iso/characters/ticking/tickin25.tim iso/characters/ticking/tickin26.tim iso/characters/ticking/tickin27.tim iso/characters/ticking/tickin28.tim iso/characters/ticking/tickin29.tim iso/characters/ticking/tickin30.tim iso/characters/ticking/tickin31.tim iso/characters/ticking/tickin32.tim iso/characters/ticking/tickin33.tim iso/characters/ticking/tickin34.tim iso/characters/ticking/tickin35.tim iso/characters/ticking/tickin36.tim iso/characters/ticking/tickin37.tim iso/characters/ticking/tickin38.tim iso/characters/ticking/tickin39.tim 
+
 # Orange
 iso/characters/orange/main.arc: iso/characters/orange/orange0.tim iso/characters/orange/orange1.tim iso/characters/orange/orange2.tim iso/characters/orange/orange3.tim iso/characters/orange/orange4.tim iso/characters/orange/orange5.tim iso/characters/orange/scary0.tim iso/characters/orange/scary1.tim iso/characters/orange/scary2.tim iso/characters/orange/scary3.tim iso/characters/orange/scary4.tim iso/characters/orange/scary5.tim iso/characters/orange/scary6.tim iso/characters/orange/scary7.tim iso/characters/orange/scary8.tim iso/characters/orange/scary9.tim iso/characters/orange/scary10.tim iso/characters/orange/scary11.tim iso/characters/orange/scary12.tim
 
 # Jerry
-iso/characters/jerry/main.arc: iso/characters/jerry/jerry0.tim iso/characters/jerry/jerry1.tim iso/characters/jerry/jerry2.tim iso/characters/jerry/jerry3.tim iso/characters/jerry/jerry4.tim iso/characters/jerry/jerry5.tim iso/characters/jerry/jerry6.tim iso/characters/jerry/jerry7.tim 
+iso/characters/jerry/main.arc: iso/characters/jerry/jerry0.tim iso/characters/jerry/jerry1.tim iso/characters/jerry/jerry2.tim iso/characters/jerry/jerry3.tim iso/characters/jerry/jerry4.tim iso/characters/jerry/jerry5.tim iso/characters/jerry/jerry6.tim iso/characters/jerry/jerry7.tim iso/characters/jerry/jerry8.tim iso/characters/jerry/jerry9.tim iso/characters/jerry/jerry10.tim iso/characters/jerry/jerry11.tim iso/characters/jerry/jerry12.tim iso/characters/jerry/jerry13.tim iso/characters/jerry/jerry14.tim iso/characters/jerry/jerry15.tim iso/characters/jerry/jerry16.tim iso/characters/jerry/jerry17.tim iso/characters/jerry/jerry18.tim iso/characters/jerry/jerry19.tim iso/characters/jerry/jerry20.tim 
 
 # GF
 iso/characters/gf/main.arc: iso/characters/gf/gf0.tim iso/characters/gf/gf1.tim iso/characters/gf/gf2.tim
 iso/characters/gf/tut.arc: iso/characters/gf/tut0.tim iso/characters/gf/tut1.tim
 
-# Logan Head
+# Logan
 iso/characters/logan/main.arc: iso/characters/logan/logan0.tim
 
 # ABot Speaker

@@ -59,14 +59,15 @@ typedef struct Mem_Header
 #define MEM_HEDSIZE (MEM_ALIGN(sizeof(Mem_Header)))
 
 static Mem_Header *mem = NULL;
+static Mem_Header *mem_last_alloc = NULL; // Cache last allocation position for speed
 #ifdef MEM_STAT
 	static size_t mem_used, mem_max;
 #endif
 
 #ifdef MEM_POOL
-/* Memory pool for frequently allocated objects - Optimized for full 2MB usage */
-#define MEM_POOL_SIZE 16
-#define MEM_POOL_MAX_ENTRIES 32
+/* Memory pool for frequently allocated objects - Balanced size/performance */
+#define MEM_POOL_SIZE 256
+#define MEM_POOL_MAX_ENTRIES 512
 
 typedef struct Mem_PoolEntry
 {

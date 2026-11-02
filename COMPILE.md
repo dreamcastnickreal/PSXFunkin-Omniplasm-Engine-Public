@@ -10,6 +10,11 @@ On Windows, you basically have two choices:
 ### MSYS2
 Well, here you go: https://drive.google.com/file/d/1zAoBmnvdQW7HY6xmvu79QErXX1Pj3GP8/view?usp=sharing
 
+Host asset tools need zlib and liblz4 development files
+(`mingw-w64-x86_64-zlib` and `mingw-w64-x86_64-lz4` under MSYS2;
+`zlib1g-dev` and `liblz4-dev` on Debian/Ubuntu). The TIM/ARC tools link
+`-lz -llz4`.
+
 ## Copying PsyQ files
 First, go to the [mips](/mips/) folder of the repo, and create a new folder named `psyq`.
 

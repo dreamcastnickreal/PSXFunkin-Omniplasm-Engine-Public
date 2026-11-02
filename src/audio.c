@@ -6,6 +6,7 @@
 
 #include "audio.h"
 
+#include "lz4dec.h"
 #include "io.h"
 #include "main.h"
 #include "stage.h"
@@ -29,6 +30,8 @@ static s16 xa_offset;
 static u8 lc_level[7];
 static u16 lc_target[7];
 static u16 lc_counter;
+
+static u16 lc_analyzer_frame = 0;
 
 // Pseudo-frequency analyzer state
 // 7 bands with different center frequencies (simulated via oscillators)
@@ -75,6 +78,7 @@ static volatile u32 audio_alloc_ptr = 0;
 static CdlFILE xa_files_disc1[XA_Max1];
 static CdlFILE xa_files_disc2[XA_Max2];
 static CdlFILE xa_files_disc3[XA_Max3];
+static CdlFILE xa_files_disc4[XA_Max4];
 
 #include "audio_def.h"
 
@@ -91,6 +95,11 @@ u32 Audio_GetLengthDisc2(XA_Track2 lengthtrack)
 u32 Audio_GetLengthDisc3(XA_Track3 lengthtrack)
 {
 	return (xa_tracks_disc3[lengthtrack].length / 75) / IO_SECT_SIZE;
+}
+
+u32 Audio_GetLengthDisc4(XA_Track4 lengthtrack)
+{
+	return (xa_tracks_disc4[lengthtrack].length / 75) / IO_SECT_SIZE;
 }
 
 //Internal XA functions
@@ -200,6 +209,9 @@ void Audio_ReloadXAFiles(void)
 	} else if (currentDisc == 3) {
 		filep = xa_files_disc3;
 		pathp = xa_paths_disc3;
+	} else if (currentDisc == 4) {
+		filep = xa_files_disc4;
+		pathp = xa_paths_disc4;
 	}
 
 	if (filep == NULL || pathp == NULL)
@@ -261,6 +273,15 @@ static void Audio_GetXAFileDisc3(CdlFILE *file, XA_Track3 track)
     track_def3 = &xa_tracks_disc3[track];
     file->pos = xa_files_disc3[track_def3->file].pos;
     file->size = track_def3->length;
+}
+
+static void Audio_GetXAFileDisc4(CdlFILE *file, XA_Track4 track)
+{
+    const XA_TrackDef4 *track_def4;
+
+    track_def4 = &xa_tracks_disc4[track];
+    file->pos = xa_files_disc4[track_def4->file].pos;
+    file->size = track_def4->length;
 }
 
 static void Audio_PlayXA_File(CdlFILE *file, u8 volume, u8 channel, boolean loop, s32 start_position_centiseconds)
@@ -374,6 +395,35 @@ void Audio_SeekXA_TrackDisc3(XA_Track3 track, s32 start_position_seconds)
 {
     SeekXA();
     Audio_GetXAFileDisc3(&xa_file, track);
+
+    xa_start = (u64)CdPosToInt(&xa_file.pos);
+    xa_pos   = xa_start + (u64)(start_position_seconds * 75);
+    xa_end   = xa_start + (u64)(xa_file.size / IO_SECT_SIZE) - 1;
+
+    IO_SeekFile(&xa_file);
+
+    xa_offset = (s16)(XA_TellSector() - xa_start);
+}
+
+void Audio_PlayXA_TrackDisc4(XA_Track4 track, u8 volume, u8 channel, boolean loop, s32 start_position_seconds)
+{
+	//Get track information
+	Audio_GetXAFileDisc4(&xa_file, track);
+
+	//Play track
+	Audio_PlayXA_File(&xa_file, volume, channel, loop, start_position_seconds * 100);
+}
+
+void Audio_PlayXA_TrackDisc4Centiseconds(XA_Track4 track, u8 volume, u8 channel, boolean loop, s32 start_position_centiseconds)
+{
+	Audio_GetXAFileDisc4(&xa_file, track);
+	Audio_PlayXA_File(&xa_file, volume, channel, loop, start_position_centiseconds);
+}
+
+void Audio_SeekXA_TrackDisc4(XA_Track4 track, s32 start_position_seconds)
+{
+    SeekXA();
+    Audio_GetXAFileDisc4(&xa_file, track);
 
     xa_start = (u64)CdPosToInt(&xa_file.pos);
     xa_pos   = xa_start + (u64)(start_position_seconds * 75);
@@ -562,52 +612,70 @@ void Audio_ProcessXA(void)
 		}
 	}
 
-	// Pseudo-frequency analyzer using XA position with oscillators
-	// Creates 7 bands with different characteristics that move with the music
-	if (xa_state & XA_STATE_PLAYING)
-	{
-		lc_counter++;
-		
-		// Use XA sector position as time base for oscillators
-		// Each band has its own oscillator frequency and modulation
-		for (int i = 0; i < 7; i++)
+		// Pseudo-frequency analyzer using XA position with oscillators
+		// Creates 7 bands with different characteristics that move with the music
+		// Runs every 4th frame to save CPU on weak hardware; visualizer tolerates
+		// the quarter-rate update.
+		if (xa_state & XA_STATE_PLAYING)
 		{
-			// Advance oscillator phase based on XA position and band frequency
-			s16 phase_inc = (s16)((xa_pos / 4 + lc_counter) * osc_freq[i]);
-			osc_phase[i] += phase_inc;
-			
-			// Generate pseudo-frequency content using triangle waves
-			// Band 0: fast oscillation (high freq) - sharp transients
-			// Band 6: slow oscillation (low freq) - sustained rumble
-			
-			// Triangle wave: 0-1023 -> -512 to +512
-			s16 tri = osc_phase[i] & 0x3FF;
-			if (tri > 511) tri = 1023 - tri;
-			tri = (tri - 256) * 2;
-			
-			// Add slower modulation for more organic feel
-			s16 mod_phase = osc_phase[i] / osc_freq[i];
-			s16 mod_tri = mod_phase & 0x3FF;
-			if (mod_tri > 511) mod_tri = 1023 - mod_tri;
-			mod_tri = (mod_tri - 256) * 2;
-			
-			// Combine base oscillation with modulation
-			s16 combined = tri + (mod_tri * osc_depth[i] >> 8);
-			
-			// Rectify and scale to 0-255
-			s16 rectified = combined >= 0 ? combined : -combined;
-			lc_target[i] = (u16)((rectified * 255) >> 10);
-			if (lc_target[i] > 255) lc_target[i] = 255;
-			
-			// Per-band envelope follower
-			s16 diff = (s16)lc_target[i] - (s16)lc_level[i];
-			if (diff > 0)
+			lc_analyzer_frame = (lc_analyzer_frame + 1) & 3;
+			if (lc_analyzer_frame != 0)
+		{
+			lc_counter++;
+
+			// Use XA sector position as time base for oscillators
+			// Each band has its own oscillator frequency and modulation
+			for (int i = 0; i < 7; i++)
 			{
-				lc_level[i] += (u8)((diff * env_attack[i] + 7) >> 3);
+				// Advance oscillator phase based on XA position and band frequency
+				s16 phase_inc = (s16)((xa_pos / 4 + lc_counter) * osc_freq[i]);
+				osc_phase[i] += phase_inc;
+				
+				// Generate pseudo-frequency content using triangle waves
+				// Band 0: fast oscillation (high freq) - sharp transients
+				// Band 6: slow oscillation (low freq) - sustained rumble
+				
+				// Triangle wave: 0-1023 -> -512 to +512
+				s16 tri = osc_phase[i] & 0x3FF;
+				if (tri > 511) tri = 1023 - tri;
+				tri = (tri - 256) * 2;
+				
+				// Add slower modulation for more organic feel
+				s16 mod_phase = osc_phase[i] / osc_freq[i];
+				s16 mod_tri = mod_phase & 0x3FF;
+				if (mod_tri > 511) mod_tri = 1023 - mod_tri;
+				mod_tri = (mod_tri - 256) * 2;
+				
+				// Combine base oscillation with modulation
+				s16 combined = tri + (mod_tri * osc_depth[i] >> 8);
+				
+				// Rectify and scale to 0-255
+				s16 rectified = combined >= 0 ? combined : -combined;
+				lc_target[i] = (u16)((rectified * 255) >> 10);
+				if (lc_target[i] > 255) lc_target[i] = 255;
+				
+				// Per-band envelope follower
+				s16 diff = (s16)lc_target[i] - (s16)lc_level[i];
+				if (diff > 0)
+				{
+					lc_level[i] += (u8)((diff * env_attack[i] + 7) >> 3);
+				}
+				else if (diff < 0)
+				{
+					lc_level[i] -= (u8)(((-diff) * env_release[i] + 15) >> 4);
+				}
 			}
-			else if (diff < 0)
+		}
+		else
+		{
+			// Off-frame: fade levels down so the visualizer still decays
+			for (int i = 0; i < 7; i++)
 			{
-				lc_level[i] -= (u8)(((-diff) * env_release[i] + 15) >> 4);
+				if (lc_level[i] > 8)
+					lc_level[i] -= 8;
+				else
+					lc_level[i] = 0;
+				lc_target[i] = 0;
 			}
 		}
 	}
@@ -671,23 +739,115 @@ void Audio_ClearAlloc(void) {
 	vag_rate_next = 0;
 }
 
+static u32 Audio_LoadVAGLZ4Data(u32 *sound, u32 sound_size) {
+	u8 *data = (u8 *)sound;
+	u32 total_size, chunk_size, addr, file_pos;
+	u32 offset = 0;
+	u32 xfer_size;
+	static u8 chunk_buf[4096];
+
+	if (sound_size < VAG_HEADER_SIZE)
+		return 0;
+	total_size = ((u32)data[12] << 24) | ((u32)data[13] << 16) |
+		((u32)data[14] << 8) | (u32)data[15];
+	chunk_size = (u32)data[8] | ((u32)data[9] << 8) |
+		((u32)data[10] << 16) | ((u32)data[11] << 24);
+	if (total_size == 0 || total_size > 0x80000u || chunk_size == 0 || chunk_size > sizeof(chunk_buf) ||
+		(chunk_size & 63u) != 0 ||
+		(total_size & 15u) != 0)
+		return 0;
+
+	xfer_size = (total_size + 63u) & 0xffffffc0u;
+	addr = audio_alloc_ptr;
+	if (addr > 0x80000u || xfer_size > 0x80000u - addr)
+	{
+		printf("FATAL: SPU RAM overflow! (%u bytes overflowing)\n", xfer_size - (0x80000u - addr));
+		return 0;
+	}
+	file_pos = VAG_HEADER_SIZE;
+	audio_alloc_ptr += xfer_size;
+
+	while (offset < total_size) {
+		u32 chunk_len = total_size - offset;
+		u32 comp_len;
+
+		if (chunk_len > chunk_size)
+			chunk_len = chunk_size;
+		if (file_pos > sound_size || sound_size - file_pos < 4u) {
+			printf("VAG LZ4: truncated block header at %u/%u\n", file_pos, sound_size);
+			audio_alloc_ptr = addr;
+			return 0;
+		}
+		comp_len = (u32)data[file_pos] | ((u32)data[file_pos + 1] << 8) | ((u32)data[file_pos + 2] << 16) | ((u32)data[file_pos + 3] << 24);
+		file_pos += 4;
+		if (comp_len == 0 || comp_len > sound_size - file_pos) {
+			printf("VAG LZ4: invalid compressed chunk length (%u at %u/%u)\n", comp_len, file_pos, sound_size);
+			audio_alloc_ptr = addr;
+			return 0;
+		}
+		if (LZ4Dec_Decode(data + file_pos, comp_len, chunk_buf, chunk_len) != (int)chunk_len) {
+			printf("VAG LZ4: decode failed at chunk %u (size=%u)\n", offset / chunk_size, chunk_len);
+			audio_alloc_ptr = addr;
+			return 0;
+		}
+		file_pos += comp_len;
+		if (offset + chunk_len == total_size && chunk_len > 15u)
+			chunk_buf[chunk_len - 15u] = 1;
+		SpuSetTransferStartAddr(addr + offset);
+		SpuSetTransferMode(SPU_TRANSFER_BY_DMA);
+		SpuWrite(chunk_buf, chunk_len);
+		SpuIsTransferCompleted(SPU_TRANSFER_WAIT);
+		offset += chunk_len;
+	}
+
+	if (file_pos != sound_size)
+	{
+		printf("VAG LZ4: trailing data (%u bytes)\n", sound_size - file_pos);
+		audio_alloc_ptr = addr;
+		return 0;
+	}
+	return addr;
+}
+
 u32 Audio_LoadVAGData(u32 *sound, u32 sound_size) {
-	// subtract size of .vag header (48 bytes), round to 64 bytes
-	u32 xfer_size = ((sound_size - VAG_HEADER_SIZE) + 63) & 0xffffffc0;
-	u8  *data = (u8 *) sound;
+	u8 *data = (u8 *)sound;
 	u32 rate;
+	u32 xfer_size;
+	u32 addr;
+
+	if (sound == NULL || sound_size < VAG_HEADER_SIZE + 16u ||
+		data[0] != 'V' || data[1] != 'A' || data[2] != 'G') {
+		printf("Audio_LoadVAGData: invalid VAG header (%u bytes)\n", sound_size);
+		return 0;
+	}
+
+	if (data[3] == 'l') {
+		u32 compressed_addr = Audio_LoadVAGLZ4Data(sound, sound_size);
+		u32 total_size = ((u32)data[12] << 24) | ((u32)data[13] << 16) | ((u32)data[14] << 8) | (u32)data[15];
+		if (compressed_addr == 0)
+			return 0;
+		rate = ((u32)data[16] << 24) | ((u32)data[17] << 16) | ((u32)data[18] << 8) | (u32)data[19];
+		if (rate == 0)
+			rate = VAG_RATE_DEFAULT;
+		vag_rate_addr[vag_rate_next] = compressed_addr;
+		vag_rate_hz[vag_rate_next] = rate;
+		vag_rate_next = (vag_rate_next + 1) % VAG_RATE_ENTRIES;
+		printf("Allocated new compressed VAG (addr=%08x, size=%u)\n", compressed_addr, total_size);
+		return compressed_addr;
+	}
+
+	// subtract size of .vag header (48 bytes), round to 64 bytes
+	xfer_size = ((sound_size - VAG_HEADER_SIZE) + 63) & 0xffffffc0;
 
 	// modify sound data to ensure sound "loops" to dummy sample
 	// https://psx-spx.consoledev.net/soundprocessingunitspu/#flag-bits-in-2nd-byte-of-adpcm-header
 	data[sound_size - 15] = 1; // end + mute
 
 	// allocate SPU memory for sound
-	u32 addr = audio_alloc_ptr;
+	addr = audio_alloc_ptr;
 	audio_alloc_ptr += xfer_size;
-
 	if (audio_alloc_ptr > 0x80000) {
-		// TODO: add proper error handling code
-		printf("FATAL: SPU RAM overflow! (%d bytes overflowing)\n", audio_alloc_ptr - 0x80000);
+		printf("FATAL: SPU RAM overflow! (%u bytes overflowing)\n", audio_alloc_ptr - 0x80000);
 		while (1);
 	}
 
@@ -706,7 +866,7 @@ u32 Audio_LoadVAGData(u32 *sound, u32 sound_size) {
 	vag_rate_hz[vag_rate_next] = rate;
 	vag_rate_next = (vag_rate_next + 1) % VAG_RATE_ENTRIES;
 
-	printf("Allocated new sound (addr=%08x, size=%d)\n", addr, xfer_size);
+	printf("Allocated new sound (addr=%08x, size=%u)\n", addr, xfer_size);
 	return addr;
 }
 

@@ -11,7 +11,7 @@
 #include "mutil.h"
 
 //Enhanced drawing function with all features
-void Stage_DrawTexAll(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t rotation, u8 angle, u8 r, u8 g, u8 b, u8 alpha, boolean flip_x, boolean flip_y, boolean clipped)
+void Stage_DrawTexAll(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t rotation, u8 angle, u8 r, u8 g, u8 b, u8 alpha, boolean flip_x, boolean flip_y, boolean clipped, fixed_t skewX, fixed_t skewY)
 {
 	if (tex == NULL || src == NULL || dst == NULL)
 		return;
@@ -43,6 +43,21 @@ void Stage_DrawTexAll(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixe
 	fixed_t cy = (t + bot) / 2;
 	fixed_t hw = (rotx - l) / 2;
 	fixed_t hh = (bot - t) / 2;
+
+	// Apply skew: shear the rectangle
+	// skewX: horizontal shear (top shifts right, bottom shifts left)
+	// skewY: vertical shear (left shifts down, right shifts up)
+	if (skewX != 0 || skewY != 0)
+	{
+		fixed_t tanX = (skewX * FIXED_DEC(182, 10000)) >> FIXED_SHIFT;
+		fixed_t tanY = (skewY * FIXED_DEC(182, 10000)) >> FIXED_SHIFT;
+		fixed_t shX = FIXED_MUL(hh, tanX);
+		fixed_t shY = FIXED_MUL(hw, tanY);
+
+		// Add shear offsets to corners
+		hw -= shX;  // top edge shifted
+		hh -= shY;  // left edge shifted
+	}
 
 	u8 spriteAngle = angle + rotationAngle;
 	fixed_t cos_a = FIXED_DEC(MUtil_Cos(spriteAngle), 256);
@@ -95,7 +110,7 @@ void Stage_DrawTexAll(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixe
 }
 
 //Enhanced blending drawing function
-void Stage_DrawBlendTexAll(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t rotation, u8 angle, u8 r, u8 g, u8 b, u8 alpha, boolean flip_x, boolean flip_y, boolean clipped, u8 mode)
+void Stage_DrawBlendTexAll(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t rotation, u8 angle, u8 r, u8 g, u8 b, u8 alpha, boolean flip_x, boolean flip_y, boolean clipped, u8 mode, fixed_t skewX, fixed_t skewY)
 {
 	if (tex == NULL || src == NULL || dst == NULL)
 		return;
@@ -127,6 +142,18 @@ void Stage_DrawBlendTexAll(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst,
 	fixed_t cy = (t + bot) / 2;
 	fixed_t hw = (rotx - l) / 2;
 	fixed_t hh = (bot - t) / 2;
+
+	// Apply skew: shear the rectangle
+	if (skewX != 0 || skewY != 0)
+	{
+		fixed_t tanX = (skewX * FIXED_DEC(182, 10000)) >> FIXED_SHIFT;
+		fixed_t tanY = (skewY * FIXED_DEC(182, 10000)) >> FIXED_SHIFT;
+		fixed_t shX = FIXED_MUL(hh, tanX);
+		fixed_t shY = FIXED_MUL(hw, tanY);
+
+		hw -= shX;
+		hh -= shY;
+	}
 
 	u8 spriteAngle = angle + rotationAngle;
 	fixed_t cos_a = FIXED_DEC(MUtil_Cos(spriteAngle), 256);

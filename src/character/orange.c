@@ -194,7 +194,7 @@ void Char_Orange_Tick(Character *character)
 {
 	Char_Orange *this = (Char_Orange*)character;
 
-	if (stage.stage_id == StageId_5_2)
+	if (stage.stage_id == StageId_6_2)
 	{
 		//Camera stuff
 		if ((stage.flag & STAGE_FLAG_JUST_STEP) && stage.song_step >= 0)
@@ -221,7 +221,7 @@ void Char_Orange_Tick(Character *character)
 	if ((character->pad_held & (INPUT_LEFT | INPUT_DOWN | INPUT_UP | INPUT_RIGHT)) == 0)
 		Character_PerformIdle(character);
 	
-	if (stage.stage_id == StageId_5_2)
+	if (stage.stage_id == StageId_6_2)
 	{
 		switch(stage.song_step)
 		{
@@ -234,7 +234,7 @@ void Char_Orange_Tick(Character *character)
 		}
 	}
 	
-	if (stage.stage_id == StageId_5_2 && stage.song_step >= 784)
+	if (stage.stage_id == StageId_6_2 && stage.song_step >= 784)
 	memcpy(this->character.health_i, char_scary_icons, sizeof(char_scary_icons));
 	
 	//Animate and draw

@@ -10,13 +10,90 @@
 #include "audio.h"
 #include "main.h"
 #include "stage.h"
+#include "minf.h"
+
+#define IO_ZIM4_MAGIC 0x344D495Au /* 'ZIM4' */
+#define IO_ZAR4_MAGIC 0x3452415Au /* 'ZAR4' */
+
+static u32 IO_ReadLE32(const u8 *p)
+{
+	return (u32)p[0] | ((u32)p[1] << 8) | ((u32)p[2] << 16) | ((u32)p[3] << 24);
+}
+
+static u32 IO_Crc32(const u8 *data, u32 len)
+{
+	u32 crc = 0xFFFFFFFFu;
+	while (len--)
+	{
+		crc ^= *data++;
+		for (u8 bit = 0; bit < 8; bit++)
+			crc = (crc >> 1) ^ (0xEDB88320u & (u32)-(s32)(crc & 1));
+	}
+	return crc ^ 0xFFFFFFFFu;
+}
+
+/* Inflate the raw-DEFLATE wrapper emitted by the old funkinarcpak.
+ * New ARCs are uncompressed containers of packed TIMs and standalone
+ * packed TIMs stay compressed in RAM: Gfx_LoadTex inflates one TIM on
+ * demand so a 958KB character stays a few hundred KB resident. Only
+ * legacy ZAR4 whole-ARC blobs are inflated here; packed TIMs pass
+ * through untouched. */
+static IO_Data IO_UnpackAsset(IO_Data raw, u32 raw_size)
+{
+	u8 *src = (u8*)raw;
+	u32 magic, out_size, comp_size, crc;
+	u8 *out;
+	Minf *inf;
+	u32 i;
+	if (raw == NULL || raw_size < 16)
+		return raw;
+	magic = IO_ReadLE32(src);
+	if (magic != IO_ZAR4_MAGIC)
+		return raw;
+	out_size = IO_ReadLE32(src + 4);
+	comp_size = IO_ReadLE32(src + 8);
+	crc = IO_ReadLE32(src + 12);
+	/* No upper limit on the inflated size; oversized or corrupt claims
+	 * fail at allocation or CRC time. The comp_size bound stays: it guards
+	 * the input buffer, not the output amount. */
+	if (out_size == 0 || comp_size == 0 || comp_size > raw_size - 16)
+		goto corrupt;
+	out = Mem_Alloc(out_size);
+	inf = Mem_Alloc(sizeof(Minf));
+	if (out == NULL || inf == NULL)
+	{
+		if (out != NULL) Mem_Free(out);
+		if (inf != NULL) Mem_Free(inf);
+		goto corrupt;
+	}
+	Minf_Init(inf, src + 16, comp_size, out_size);
+	for (i = 0; i < out_size; i++)
+	{
+		int b = Minf_Get(inf);
+		if (b < 0) { Mem_Free(inf); Mem_Free(out); goto corrupt; }
+		out[i] = (u8)b;
+	}
+	if (Minf_Get(inf) >= 0 || !Minf_Done(inf) || IO_Crc32(out, out_size) != crc)
+	{
+		Mem_Free(inf); Mem_Free(out); goto corrupt;
+	}
+	Mem_Free(inf);
+	Mem_Free(raw);
+	return (IO_Data)out;
+
+corrupt:
+	Mem_Free(raw);
+	sprintf(error_msg, "[IO] corrupt compressed asset");
+	ErrorLock();
+	return NULL;
+}
 
 //IO functions
 static boolean io_xa_resume_pending = false;
 static s32 io_xa_resume_seconds = 0;
 static u8 io_asset_batch_depth = 0;
 
-#define IO_FILE_CACHE_COUNT 64
+#define IO_FILE_CACHE_COUNT 16
 #define IO_FILE_CACHE_PATH  64
 typedef struct
 {
@@ -65,6 +142,8 @@ static void IO_TryResumeSongXA(void)
 		Audio_PlayXA_TrackDisc2((XA_Track2)stage.music_track_active, 0x40, stage.music_channel_active, false, io_xa_resume_seconds);
 	else if (stage.music_disc_active == 3)
 		Audio_PlayXA_TrackDisc3((XA_Track3)stage.music_track_active, 0x40, stage.music_channel_active, false, io_xa_resume_seconds);
+	else if (stage.music_disc_active == 4)
+		Audio_PlayXA_TrackDisc4((XA_Track4)stage.music_track_active, 0x40, stage.music_channel_active, false, io_xa_resume_seconds);
 	else
 		return;
 
@@ -207,7 +286,7 @@ IO_Data IO_ReadFile(CdlFILE *file)
 	IO_Data buffer = IO_AsyncReadFile(file);
 	CdReadSync(0, NULL);
 	IO_TryResumeSongXA();
-	return buffer;
+	return IO_UnpackAsset(buffer, file->size);
 }
 
 IO_Data IO_AsyncReadFile(CdlFILE *file)
@@ -232,6 +311,13 @@ IO_Data IO_AsyncReadFile(CdlFILE *file)
 	return buffer;
 }
 
+IO_Data IO_FinishAsyncReadFile(CdlFILE *file, IO_Data buffer)
+{
+	CdReadSync(0, NULL);
+	IO_TryResumeSongXA();
+	return IO_UnpackAsset(buffer, file->size);
+}
+
 IO_Data IO_Read(const char *path)
 {
 	printf("[IO_Read] Reading file %s\n", path);
@@ -244,7 +330,7 @@ IO_Data IO_Read(const char *path)
 	IO_Data buffer = IO_AsyncReadFile(&file);
 	CdReadSync(0, NULL);
 	IO_TryResumeSongXA();
-	return buffer;
+	return IO_UnpackAsset(buffer, file.size);
 }
 
 IO_Data IO_AsyncRead(const char *path)

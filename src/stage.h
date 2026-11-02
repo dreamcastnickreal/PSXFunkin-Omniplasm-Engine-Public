@@ -71,13 +71,18 @@ typedef enum
 	StageId_4_6, //Triple Trouble
 	StageId_4_7, //Unbeatable
 	StageId_4_8, //All Stars
+	StageId_4_9, //Ticking
+	StageId_4_10, //Cuberoot
 	
-	StageId_5_1, //Aethos
-	StageId_5_2, //Rotten Smoothie
-	StageId_5_3, //Twiddlefinger
-	StageId_5_4, //Crimson Awakening
-	StageId_5_5, //Well Done
-	StageId_5_6, //Hate Boner
+	StageId_5_1, //Applecore
+	StageId_5_2, //Frustration
+	
+	StageId_6_1, //Aethos
+	StageId_6_2, //Rotten Smoothie
+	StageId_6_3, //Twiddlefinger
+	StageId_6_4, //Crimson Awakening
+	StageId_6_5, //Well Done
+	StageId_6_6, //Hate Boner
 	
 	StageId_Temp, //Placeholder For Stuff
 	
@@ -127,12 +132,12 @@ typedef struct
 	//Characters
 	struct
 	{
-		Character* (*new)();
+		Character* (*new)(fixed_t x, fixed_t y, fixed_t scale);
 		fixed_t x, y, scale;
 	} pchar, pchar2, ochar, ochar2, gchar;
-	
+
 	//Stage background
-	StageBack* (*back)();
+	StageBack* (*back)(void);
 	
 	//Camera Offsets
 	fixed_t offset_x, offset_y, offset_zoom;
@@ -144,13 +149,23 @@ typedef struct
 	u8 music_track, music_channel;
 	boolean tim;
 	boolean has_note_types;
+	boolean hasModchart;
 	
 	StageId next_stage;
 	u8 next_load;
+
+	// Lowercase filesystem-safe song directory/name used by CHART and
+	// MODCHART assets. The numeric week/week_song fields remain for legacy
+	// assets and gameplay progression.
+	const char *song_name;
 } StageDef;
 
 //Stage state
-#define SECTION_FLAG_OPPFOCUS (1ULL << 15) //Focus on opponent
+#define SECTION_FLAG_OPPFOCUS   (1ULL << 15) //Focus on opponent
+#define SECTION_FLAG_GFFOCUS    (1ULL << 16) //Focus on girlfriend
+#define SECTION_FLAG_P1FOCUS    (1ULL << 17) //Focus on player1
+#define SECTION_FLAG_P2FOCUS    (1ULL << 18) //Focus on player2
+#define SECTION_FLAG_OPP2FOCUS  (1ULL << 19) //Focus on opponent2
 #define SECTION_FLAG_BPM_MASK 0x7FFF //1/24
 
 typedef struct
@@ -176,6 +191,10 @@ typedef struct
 #define NOTE_FLAG_GFSING      (1 << 18) //Note makes w4r sing solo, also works with mmgf
 #define NOTE_FLAG_GFDUO       (1 << 19) //Note makes gf duet sing with player/opponent
 #define NOTE_FLAG_NOANIM      (1 << 20) //Note doesn't play sing animation
+#define NOTE_FLAG_ALTCHART    (1u << 31) //Display-only alternate-chart note
+#define NOTE_FLAG_ALT_BG      (1u << 30) //Alternate note renders behind HUD
+#define NOTE_FLAG_ALT_OPP2    (1u << 29) //Alternate note animates opponent2
+#define NOTE_FLAG_ALT_P2      (1u << 28) //Alternate note animates player2
 
 typedef struct
 {
@@ -252,7 +271,7 @@ typedef struct
 	StageDiff original_stage_diff;
 	boolean original_story;
 	// Active music/flow state (persists across mid-game swaps)
-	u8 music_disc_active;      // 1, 2, or 3 (disc index)
+	u8 music_disc_active;      // 1, 2, 3, or 4 (disc index)
 	u16 music_track_active;    // track enum value for current song
 	u8 music_channel_active;   // XA channel for current song
 	StageId next_stage_active; // story progression target from original def
@@ -468,7 +487,7 @@ StageBack* StageBackMap_GetByName(const char *name);
 void Stage_SetBGNoteOffset(u8 player_index, fixed_t x, fixed_t y);
 void Stage_SetUniversalBackOffset(fixed_t x, fixed_t y);
 void Stage_BlendTexCol_FlipY(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t rotation, u8 r, u8 g, u8 b, u8 mode);
-void Stage_DrawTexAll(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t rotation, u8 angle, u8 r, u8 g, u8 b, u8 alpha, boolean flip_x, boolean flip_y, boolean clipped);
-void Stage_DrawBlendTexAll(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t rotation, u8 angle, u8 r, u8 g, u8 b, u8 alpha, boolean flip_x, boolean flip_y, boolean clipped, u8 mode);
+void Stage_DrawTexAll(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t rotation, u8 angle, u8 r, u8 g, u8 b, u8 alpha, boolean flip_x, boolean flip_y, boolean clipped, fixed_t skewX, fixed_t skewY);
+void Stage_DrawBlendTexAll(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t rotation, u8 angle, u8 r, u8 g, u8 b, u8 alpha, boolean flip_x, boolean flip_y, boolean clipped, u8 mode, fixed_t skewX, fixed_t skewY);
 
 #endif

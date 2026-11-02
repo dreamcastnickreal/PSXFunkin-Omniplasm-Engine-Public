@@ -39,6 +39,7 @@
 				<file name = "hud0.tim" type = "data" source = "iso/stage/hud0.tim"/>
 				<file name = "grid0.tim" type = "data" source = "iso/stage/grid/grid0.tim"/>
 				<file name = "grid1.tim" type = "data" source = "iso/stage/grid/grid1.tim"/>
+				<file name = "grid2.tim" type = "data" source = "iso/stage/grid/grid2.tim"/>
 				<file name = "hude.tim" type = "data" source = "iso/stage/hudextra.tim"/>
 				<file name = "phase3.tim" type = "data" source = "iso/stage/phase3.tim"/>
 				<file name = "static.tim" type = "data" source = "iso/stage/static.tim"/>
@@ -64,67 +65,52 @@
 				<file name = "type9k1.tim" type = "data" source = "iso/stage/notes/type9k1.tim"/>
 			</dir>
 
-			<!-- Movie assets -->
-			<dir name = "str">
-				<file name = "grace.str" type = "str" source = "iso/movie/grace.str"/>
+			<!-- Stage Backgrounds assets -->
+			<dir name = "stages">
+    			<!-- Week 1 assets -->
+    			<dir name = "week1">
+    				<!-- Background art -->
+    				<file name = "back.arc" type = "data" source = "iso/stages/week1/back.arc"/>
+    			</dir>
 			</dir>
 
-			<!-- Week 1 assets -->
-			<dir name = "week1">
-				<!-- Background art -->
-				<file name = "back.arc" type = "data" source = "iso/stages/week1/back.arc"/>
-			</dir>
-
-			<!-- Kitchen assets -->
-			<dir name = "kitchen">
-				<!-- Background art -->
-				<file name = "back.arc" type = "data" source = "iso/stages/kitchen/back.arc"/>
-				<file name = "handa.arc" type = "data" source = "iso/stages/kitchen/handa.arc"/>
-				<file name = "handb.arc" type = "data" source = "iso/stages/kitchen/handb.arc"/>
-				<file name = "handc.arc" type = "data" source = "iso/stages/kitchen/handc.arc"/>
-			</dir>
-
-			<!-- Aethos Mods assets -->
+			<!-- Extra Mods2 charts -->
 			<dir name = "chart">
-				<!-- Aethos charts -->
-				<file name = "5.1e.cht" type = "data" source = "iso/chart/aethos.json.cht"/>
-				<file name = "5.1n.cht" type = "data" source = "iso/chart/aethos.json.cht"/>
-				<file name = "5.1h.cht" type = "data" source = "iso/chart/aethos.json.cht"/>
-				<!-- Rotten Smoothie charts -->
-				<file name = "5.2e.cht" type = "data" source = "iso/chart/rotten-smoothie.json.cht"/>
-				<file name = "5.2n.cht" type = "data" source = "iso/chart/rotten-smoothie.json.cht"/>
-				<file name = "5.2h.cht" type = "data" source = "iso/chart/rotten-smoothie.json.cht"/>
-				<!-- Twiddlefinger charts -->
-				<file name = "5.3e.cht" type = "data" source = "iso/chart/twiddlefinger.json.cht"/>
-				<file name = "5.3n.cht" type = "data" source = "iso/chart/twiddlefinger.json.cht"/>
-				<file name = "5.3h.cht" type = "data" source = "iso/chart/twiddlefinger.json.cht"/>
-				<!-- Crimson Awakening charts -->
-				<file name = "5.4e.cht" type = "data" source = "iso/chart/crimson-awakening.json.cht"/>
-				<file name = "5.4n.cht" type = "data" source = "iso/chart/crimson-awakening.json.cht"/>
-				<file name = "5.4h.cht" type = "data" source = "iso/chart/crimson-awakening.json.cht"/>
-				<!-- Well Done charts -->
-				<file name = "5.5e.cht" type = "data" source = "iso/chart/well-done.json.cht"/>
-				<file name = "5.5n.cht" type = "data" source = "iso/chart/well-done.json.cht"/>
-				<file name = "5.5h.cht" type = "data" source = "iso/chart/well-done.json.cht"/>
-				<!-- Hate Boner charts -->
-				<file name = "5.6e.cht" type = "data" source = "iso/chart/hate-boner.json.cht"/>
-				<file name = "5.6n.cht" type = "data" source = "iso/chart/hate-boner.json.cht"/>
-				<file name = "5.6h.cht" type = "data" source = "iso/chart/hate-boner.json.cht"/>
+				<dir name = "aplcre">
+					<!-- Applecore charts -->
+					<file name = "5.1e.cht" type = "data" source = "iso/chart/applecore.json.cht"/>
+					<file name = "5.1n.cht" type = "data" source = "iso/chart/applecore.json.cht"/>
+					<file name = "5.1h.cht" type = "data" source = "iso/chart/applecore.json.cht"/>
+				</dir>
+			<dir name = "frust">
+				<!-- Frustration charts -->
+				<file name = "5.2e.cht" type = "data" source = "iso/chart/frustration.json.cht"/>
+				<file name = "5.2n.cht" type = "data" source = "iso/chart/frustration.json.cht"/>
+				<file name = "5.2h.cht" type = "data" source = "iso/chart/frustration.json.cht"/>
 			</dir>
+		</dir>
+
+		<!-- Modchart data -->
+		<dir name = "modchart">
+			<!-- Applecore modcharts -->
+			<file name = "5.1e.mch" type = "data" source = "iso/chart/applecore.mch"/>
+			<file name = "5.1n.mch" type = "data" source = "iso/chart/applecore.mch"/>
+			<file name = "5.1h.mch" type = "data" source = "iso/chart/applecore.mch"/>
+			<!-- Frustration modcharts -->
+			<file name = "5.2e.mch" type = "data" source = "iso/chart/frustration.mch"/>
+			<file name = "5.2n.mch" type = "data" source = "iso/chart/frustration.mch"/>
+			<file name = "5.2h.mch" type = "data" source = "iso/chart/frustration.mch"/>
+		</dir>
 
 			<!-- Player Character assets -->
 			<dir name = "pchar">
 				<!-- Boyfriend assets -->
 				<file name = "bf.arc" type = "data" source = "iso/characters/bf/main.arc"/>
 				<file name = "bfdead.arc" type = "data" source = "iso/characters/bf/dead.arc"/>
-				
-				<!-- 3D Boyfriend assets -->
-				<file name = "3dbf.arc" type = "data" source = "iso/characters/3dbf/main.arc"/>
-				<file name = "3ddead.arc" type = "data" source = "iso/characters/3dbf/dead.arc"/>
 
-				<!-- Apple assets -->
-				<file name = "apple.arc" type = "data" source = "iso/characters/apple/main.arc"/>
-				<file name = "appded.arc" type = "data" source = "iso/characters/apple/dead.arc"/>
+				<!-- Golden Apple Boyfriend assets -->
+				<file name = "gabf.arc" type = "data" source = "iso/characters/gabf/main.arc"/>
+				<file name = "gabfded.arc" type = "data" source = "iso/characters/gabf/dead.arc"/>
 
 				<!-- Menu Characters assets -->
 				<file name = "menup.arc" type = "data" source = "iso/characters/menup/main.arc"/>
@@ -134,12 +120,6 @@
 			<dir name = "ochar">
 				<!-- Dad assets -->
 				<file name = "dad.arc" type = "data" source = "iso/characters/dad/main.arc"/>
-
-				<!-- Orange assets -->
-				<file name = "orange.arc" type = "data" source = "iso/characters/orange/main.arc"/>
-				
-				<!-- Jerry assets -->
-				<file name = "jerry.arc" type = "data" source = "iso/characters/jerry/main.arc"/>
 
 				<!-- Menu Characters assets -->
 				<file name = "menuo.arc" type = "data" source = "iso/characters/menuo/main.arc"/>
@@ -153,16 +133,12 @@
 					<file name = "viz.arc" type = "data" source = "iso/characters/abot/viz.arc"/>
 					<file name = "bg.arc" type = "data" source = "iso/characters/abot/bg.arc"/>
 				</dir>
-				
+
 				<!-- Girlfriend assets -->
 				<file name = "gf.arc" type = "data" source = "iso/characters/gf/main.arc"/>
 				<file name = "gftut.arc" type = "data" source = "iso/characters/gf/tut.arc"/>
 				<file name = "speaker.tim" type = "data" source = "iso/characters/gf/speaker.tim"/>
 
-				<!-- Logan Head assets -->
-				<file name = "logan.arc" type = "data" source = "iso/characters/logan/main.arc"/>
-				<file name = "eyes.tim" type = "data" source = "iso/characters/logan/eyes.tim"/>
-				
 				<!-- Menu Characters assets -->
 				<file name = "menugf.arc" type = "data" source = "iso/characters/menugf/main.arc"/>
 			</dir>
@@ -191,11 +167,7 @@
 			<dir name = "music">
 				<file name = "menu3.xa" type = "xa" source = "iso/music/menu3.xa"/>
 				<dummy sectors="128"/>
-				<file name = "aethos1.xa" type = "xa" source = "iso/music/aethos1.xa"/>
-				<dummy sectors="128"/>
-				<file name = "aethos2.xa" type = "xa" source = "iso/music/aethos2.xa"/>
-				<dummy sectors="128"/>
-				<file name = "aethos3.xa" type = "xa" source = "iso/music/aethos3.xa"/>
+				<file name = "mod2a.xa" type = "xa" source = "iso/music/mod2a.xa"/>
 				<dummy sectors="128"/>
 			</dir>
 

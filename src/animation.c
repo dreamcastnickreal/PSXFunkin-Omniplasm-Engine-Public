@@ -31,8 +31,11 @@ void Animatable_Animate(Animatable *this, void *user, void (*set_frame)(void*, u
 	this->frame_changed = false;
 	if(!stage.paused)
 	{
-		//Wait for time
-		while (this->anim_time <= 0)
+		//Wait for time - cap iterations per call so a slow frame can't
+		//trigger a cascade of texture loads that slows the next frame even
+		//more (death spiral down to ~20fps during gameplay).
+		int guard = 0;
+		while (this->anim_time <= 0 && guard++ < 4)
 		{
 			//Read script
 			switch (this->anim_p[0])
@@ -55,6 +58,7 @@ void Animatable_Animate(Animatable *this, void *user, void (*set_frame)(void*, u
 					break;
 				case ASCR_HOLD:
 					this->frame_changed = false;
+					this->anim_time += this->anim_spd; // Add time to prevent infinite loop
 					break;
 				default:
 					set_frame(user, this->anim_p[0]);

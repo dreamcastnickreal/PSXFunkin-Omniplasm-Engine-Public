@@ -4,6 +4,10 @@
   file, You can obtain one at http://mozilla.org/MPL/2.0/.
 */
 
+//Combo/splash objects spawn per note hit: route them through the fixed
+//entry pool (see mem.h) instead of heap-scanning Mem_Alloc every hit.
+#define MEM_POOL
+
 #include "splash.h"
 
 #include "../mem.h"
@@ -87,7 +91,7 @@ void Obj_Splash_Free(Object *obj)
 Obj_Splash *Obj_Splash_New(fixed_t x, fixed_t y, u8 colour, boolean background)
 {
 	//Allocate new object
-	Obj_Splash *this = (Obj_Splash*)Mem_Alloc(sizeof(Obj_Splash));
+	Obj_Splash *this = (Obj_Splash*)Mem_PoolAlloc(sizeof(Obj_Splash));
 	if (this == NULL)
 		return NULL;
 	

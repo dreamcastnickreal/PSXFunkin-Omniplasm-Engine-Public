@@ -44,20 +44,22 @@ void FollowCharCamera()
     fixed_t camera_speed = FIXED_DEC(sensitivity, 10);
     fixed_t char_dx = 0;
     fixed_t char_dy = 0;
-    
-    if (stage.cur_section->flag & SECTION_FLAG_OPPFOCUS)
+
+    Character *focus = stage.player;
+    if (stage.cur_section->flag & SECTION_FLAG_GFFOCUS)
+        focus = stage.gf;
+    else if (stage.cur_section->flag & SECTION_FLAG_P1FOCUS)
+        focus = stage.player;
+    else if (stage.cur_section->flag & SECTION_FLAG_P2FOCUS)
+        focus = stage.player2;
+    else if (stage.cur_section->flag & SECTION_FLAG_OPP2FOCUS)
+        focus = stage.opponent2;
+    else if (stage.cur_section->flag & SECTION_FLAG_OPPFOCUS)
+        focus = stage.opponent;
+
+    if (focus != NULL)
     {
-        switch (stage.opponent->animatable.anim)
-        {
-            case CharAnim_Up: char_dy = -camera_speed; break;
-            case CharAnim_Down: char_dy = camera_speed; break;
-            case CharAnim_Left: char_dx = -camera_speed; break;
-            case CharAnim_Right: char_dx = camera_speed; break;
-        }
-    }
-    else
-    {
-        switch (stage.player->animatable.anim)
+        switch (focus->animatable.anim)
         {
             case CharAnim_Up: char_dy = -camera_speed; break;
             case CharAnim_Down: char_dy = camera_speed; break;

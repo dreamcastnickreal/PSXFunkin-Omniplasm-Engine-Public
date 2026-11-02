@@ -9,6 +9,9 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <zlib.h>
+#include <lz4.h>
+#include <lz4hc.h>
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.c"
@@ -24,6 +27,17 @@ typedef union
 	} c;
 	uint16_t v;
 } RGBI;
+
+/* Matches the loader's ZIM5 wrapper: an LZ4 raw block plus the original
+ * size and CRC. LZ4 decodes ~10x faster than deflate on the R3000, so
+ * per-frame texture uploads never stall the animation clock. Encoding
+ * uses LZ4HC (slow on PC, free on PSX: same decode path as LZ4 fast). */
+#define ZIM5_MAGIC 0x354D495Au /* 'ZIM5' */
+
+static void Write32(FILE *fp, uint32_t x)
+{
+	fputc(x, fp); fputc(x >> 8, fp); fputc(x >> 16, fp); fputc(x >> 24, fp);
+}
 
 int main(int argc, char *argv[])
 {
@@ -172,66 +186,51 @@ int main(int argc, char *argv[])
 	}
 	stbi_image_free(tex_data);
 	
+	/* Assemble the normal TIM first, then LZ4HC-compress it. HC level 9 is
+	 * slow to encode on PC but decodes exactly like fast LZ4 on PSX. */
+	size_t raw_size = 8 + 12 + 2 * max_colour + 12 + tex_size;
+	uint8_t *raw = malloc(raw_size);
+	if (raw == NULL)
+	{
+		printf("Failed to allocate TIM buffer\n");
+		free(tex);
+		return 1;
+	}
+	uint8_t *p = raw;
+#define PUT8(x) (*p++ = (uint8_t)(x))
+#define PUT16(x) do { uint16_t _v = (uint16_t)(x); PUT8(_v); PUT8(_v >> 8); } while (0)
+#define PUT32(x) do { uint32_t _v = (uint32_t)(x); PUT8(_v); PUT8(_v >> 8); PUT8(_v >> 16); PUT8(_v >> 24); } while (0)
+	PUT32(0x10); PUT32(bpp == 4 ? 0x08 : 0x09);
+	PUT32(12 + 2 * max_colour); PUT16(pal_x); PUT16(pal_y); PUT16(max_colour); PUT16(1);
+	memcpy(p, pal, 2 * max_colour); p += 2 * max_colour;
+	PUT32(12 + tex_size); PUT16(tex_x); PUT16(tex_y); PUT16(tex_width >> width_shift); PUT16(tex_height);
+	memcpy(p, tex, tex_size);
+#undef PUT8
+#undef PUT16
+#undef PUT32
+	free(tex);
+
+	int max_comp = LZ4_compressBound((int)raw_size);
+	uint8_t *comp = malloc((size_t)max_comp);
+	if (comp == NULL)
+	{
+		printf("Failed to allocate compressor\n"); free(raw); return 1;
+	}
+	int comp_size = LZ4_compress_HC((const char*)raw, (char*)comp, (int)raw_size, max_comp, 9);
+	if (comp_size <= 0) { printf("Failed to compress TIM\n"); free(comp); free(raw); return 1; }
+
 	//Write output
 	FILE *outfp = fopen(outpath, "wb");
 	if (outfp == NULL)
 	{
 		printf("Failed to open %s\n", outpath);
-		free(tex);
+		free(comp); free(raw);
 		return 1;
 	}
-	
-	//Header
-	fputc(0x10, outfp);
-	fputc(0, outfp);
-	fputc(0, outfp);
-	fputc(0, outfp);
-	switch (bpp)
-	{
-		case 4:
-			fputc(0x08, outfp);
-			break;
-		case 8:
-			fputc(0x09, outfp);
-			break;
-	}
-	fputc(0, outfp);
-	fputc(0, outfp);
-	fputc(0, outfp);
-	
-	//CLUT
-	pals_i = max_colour;
-	uint32_t clut_length = 12 + 2 * pals_i;
-	fputc(clut_length, outfp);
-	fputc(clut_length >> 8, outfp);
-	fputc(clut_length >> 16, outfp);
-	fputc(clut_length >> 24, outfp);
-	fputc(pal_x, outfp);
-	fputc(pal_x >> 8, outfp);
-	fputc(pal_y, outfp);
-	fputc(pal_y >> 8, outfp);
-	fputc(pals_i, outfp);
-	fputc(pals_i >> 8, outfp);
-	fputc(1, outfp);
-	fputc(0, outfp);
-	fwrite(pal, pals_i, 2, outfp);
-	
-	//Texture
-	uint32_t tex_length = 12 + (((tex_width << 1) >> width_shift) * tex_height);
-	fputc(tex_length, outfp);
-	fputc(tex_length >> 8, outfp);
-	fputc(tex_length >> 16, outfp);
-	fputc(tex_length >> 24, outfp);
-	fputc(tex_x, outfp);
-	fputc(tex_x >> 8, outfp);
-	fputc(tex_y, outfp);
-	fputc(tex_y >> 8, outfp);
-	fputc((tex_width >> width_shift), outfp);
-	fputc((tex_width >> width_shift) >> 8, outfp);
-	fputc(tex_height, outfp);
-	fputc(tex_height >> 8, outfp);
-	fwrite(tex, (tex_width << 1) >> width_shift, tex_height, outfp);
-	free(tex);
+	Write32(outfp, ZIM5_MAGIC); Write32(outfp, (uint32_t)raw_size);
+	Write32(outfp, (uint32_t)comp_size); Write32(outfp, (uint32_t)crc32(0, raw, (uInt)raw_size));
+	fwrite(comp, 1, (size_t)comp_size, outfp);
+	free(comp); free(raw);
 	
 	fclose(outfp);
 	

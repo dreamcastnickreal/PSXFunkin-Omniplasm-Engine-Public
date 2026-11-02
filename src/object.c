@@ -4,6 +4,10 @@
   file, You can obtain one at http://mozilla.org/MPL/2.0/.
 */
 
+//Matches combo.c/splash.c: pooled objects free through the pool so entries
+//are reused instead of churning the heap every note hit.
+#define MEM_POOL
+
 #include "object.h"
 
 #include "mem.h"

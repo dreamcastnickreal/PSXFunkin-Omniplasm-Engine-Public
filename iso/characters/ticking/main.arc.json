@@ -1,0 +1,287 @@
+{
+  "format": "psxfunkin-arc-input-v1",
+  "archive": "main",
+  "character": "ticking",
+  "entries": [
+    {
+      "sheet": "ticking0",
+      "png": "ticking0.png",
+      "tim": "ticking0.tim",
+      "metadata": "ticking0.png.txt",
+      "source_group": "Idle"
+    },
+    {
+      "sheet": "ticking1",
+      "png": "ticking1.png",
+      "tim": "ticking1.tim",
+      "metadata": "ticking1.png.txt",
+      "source_group": "Entrance"
+    },
+    {
+      "sheet": "ticking2",
+      "png": "ticking2.png",
+      "tim": "ticking2.tim",
+      "metadata": "ticking2.png.txt",
+      "source_group": "Entrance"
+    },
+    {
+      "sheet": "ticking3",
+      "png": "ticking3.png",
+      "tim": "ticking3.tim",
+      "metadata": "ticking3.png.txt",
+      "source_group": "Crashoutfirst"
+    },
+    {
+      "sheet": "ticking4",
+      "png": "ticking4.png",
+      "tim": "ticking4.tim",
+      "metadata": "ticking4.png.txt",
+      "source_group": "Crashoutfirst"
+    },
+    {
+      "sheet": "ticking5",
+      "png": "ticking5.png",
+      "tim": "ticking5.tim",
+      "metadata": "ticking5.png.txt",
+      "source_group": "Crashoutfirst"
+    },
+    {
+      "sheet": "ticking6",
+      "png": "ticking6.png",
+      "tim": "ticking6.tim",
+      "metadata": "ticking6.png.txt",
+      "source_group": "Crashoutfirst"
+    },
+    {
+      "sheet": "ticking7",
+      "png": "ticking7.png",
+      "tim": "ticking7.tim",
+      "metadata": "ticking7.png.txt",
+      "source_group": "Crashoutfirst"
+    },
+    {
+      "sheet": "ticking8",
+      "png": "ticking8.png",
+      "tim": "ticking8.tim",
+      "metadata": "ticking8.png.txt",
+      "source_group": "Crashoutfirst"
+    },
+    {
+      "sheet": "ticking9",
+      "png": "ticking9.png",
+      "tim": "ticking9.tim",
+      "metadata": "ticking9.png.txt",
+      "source_group": "Crashoutfirst"
+    },
+    {
+      "sheet": "tickin10",
+      "png": "tickin10.png",
+      "tim": "tickin10.tim",
+      "metadata": "tickin10.png.txt",
+      "source_group": "CloseUp"
+    },
+    {
+      "sheet": "tickin11",
+      "png": "tickin11.png",
+      "tim": "tickin11.tim",
+      "metadata": "tickin11.png.txt",
+      "source_group": "CloseUp"
+    },
+    {
+      "sheet": "tickin12",
+      "png": "tickin12.png",
+      "tim": "tickin12.tim",
+      "metadata": "tickin12.png.txt",
+      "source_group": "CloseUp"
+    },
+    {
+      "sheet": "tickin13",
+      "png": "tickin13.png",
+      "tim": "tickin13.tim",
+      "metadata": "tickin13.png.txt",
+      "source_group": "CloseUp"
+    },
+    {
+      "sheet": "tickin14",
+      "png": "tickin14.png",
+      "tim": "tickin14.tim",
+      "metadata": "tickin14.png.txt",
+      "source_group": "CloseUp"
+    },
+    {
+      "sheet": "tickin15",
+      "png": "tickin15.png",
+      "tim": "tickin15.tim",
+      "metadata": "tickin15.png.txt",
+      "source_group": "CloseUp"
+    },
+    {
+      "sheet": "tickin16",
+      "png": "tickin16.png",
+      "tim": "tickin16.tim",
+      "metadata": "tickin16.png.txt",
+      "source_group": "CloseUp"
+    },
+    {
+      "sheet": "tickin17",
+      "png": "tickin17.png",
+      "tim": "tickin17.tim",
+      "metadata": "tickin17.png.txt",
+      "source_group": "CloseUp"
+    },
+    {
+      "sheet": "tickin18",
+      "png": "tickin18.png",
+      "tim": "tickin18.tim",
+      "metadata": "tickin18.png.txt",
+      "source_group": "CloseUp"
+    },
+    {
+      "sheet": "tickin19",
+      "png": "tickin19.png",
+      "tim": "tickin19.tim",
+      "metadata": "tickin19.png.txt",
+      "source_group": "CloseUp"
+    },
+    {
+      "sheet": "tickin20",
+      "png": "tickin20.png",
+      "tim": "tickin20.tim",
+      "metadata": "tickin20.png.txt",
+      "source_group": "Goodbye"
+    },
+    {
+      "sheet": "tickin21",
+      "png": "tickin21.png",
+      "tim": "tickin21.tim",
+      "metadata": "tickin21.png.txt",
+      "source_group": "Goodbye"
+    },
+    {
+      "sheet": "tickin22",
+      "png": "tickin22.png",
+      "tim": "tickin22.tim",
+      "metadata": "tickin22.png.txt",
+      "source_group": "Goodbye"
+    },
+    {
+      "sheet": "tickin23",
+      "png": "tickin23.png",
+      "tim": "tickin23.tim",
+      "metadata": "tickin23.png.txt",
+      "source_group": "Left"
+    },
+    {
+      "sheet": "tickin24",
+      "png": "tickin24.png",
+      "tim": "tickin24.tim",
+      "metadata": "tickin24.png.txt",
+      "source_group": "Down"
+    },
+    {
+      "sheet": "tickin25",
+      "png": "tickin25.png",
+      "tim": "tickin25.tim",
+      "metadata": "tickin25.png.txt",
+      "source_group": "Down"
+    },
+    {
+      "sheet": "tickin26",
+      "png": "tickin26.png",
+      "tim": "tickin26.tim",
+      "metadata": "tickin26.png.txt",
+      "source_group": "Up"
+    },
+    {
+      "sheet": "tickin27",
+      "png": "tickin27.png",
+      "tim": "tickin27.tim",
+      "metadata": "tickin27.png.txt",
+      "source_group": "Right"
+    },
+    {
+      "sheet": "tickin28",
+      "png": "tickin28.png",
+      "tim": "tickin28.tim",
+      "metadata": "tickin28.png.txt",
+      "source_group": "LeftAlt"
+    },
+    {
+      "sheet": "tickin29",
+      "png": "tickin29.png",
+      "tim": "tickin29.tim",
+      "metadata": "tickin29.png.txt",
+      "source_group": "LeftAlt"
+    },
+    {
+      "sheet": "tickin30",
+      "png": "tickin30.png",
+      "tim": "tickin30.tim",
+      "metadata": "tickin30.png.txt",
+      "source_group": "LeftAlt"
+    },
+    {
+      "sheet": "tickin31",
+      "png": "tickin31.png",
+      "tim": "tickin31.tim",
+      "metadata": "tickin31.png.txt",
+      "source_group": "DownAlt"
+    },
+    {
+      "sheet": "tickin32",
+      "png": "tickin32.png",
+      "tim": "tickin32.tim",
+      "metadata": "tickin32.png.txt",
+      "source_group": "DownAlt"
+    },
+    {
+      "sheet": "tickin33",
+      "png": "tickin33.png",
+      "tim": "tickin33.tim",
+      "metadata": "tickin33.png.txt",
+      "source_group": "UpAlt"
+    },
+    {
+      "sheet": "tickin34",
+      "png": "tickin34.png",
+      "tim": "tickin34.tim",
+      "metadata": "tickin34.png.txt",
+      "source_group": "UpAlt"
+    },
+    {
+      "sheet": "tickin35",
+      "png": "tickin35.png",
+      "tim": "tickin35.tim",
+      "metadata": "tickin35.png.txt",
+      "source_group": "UpAlt"
+    },
+    {
+      "sheet": "tickin36",
+      "png": "tickin36.png",
+      "tim": "tickin36.tim",
+      "metadata": "tickin36.png.txt",
+      "source_group": "UpAlt"
+    },
+    {
+      "sheet": "tickin37",
+      "png": "tickin37.png",
+      "tim": "tickin37.tim",
+      "metadata": "tickin37.png.txt",
+      "source_group": "UpAlt"
+    },
+    {
+      "sheet": "tickin38",
+      "png": "tickin38.png",
+      "tim": "tickin38.tim",
+      "metadata": "tickin38.png.txt",
+      "source_group": "RightAlt"
+    },
+    {
+      "sheet": "tickin39",
+      "png": "tickin39.png",
+      "tim": "tickin39.tim",
+      "metadata": "tickin39.png.txt",
+      "source_group": "RightAlt"
+    }
+  ]
+}

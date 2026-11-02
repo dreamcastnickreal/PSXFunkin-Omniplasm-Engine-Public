@@ -1,0 +1,154 @@
+{
+  "format": "psxfunkin-arc-input-v1",
+  "archive": "main",
+  "character": "Jerry",
+  "entries": [
+    {
+      "sheet": "jerry0",
+      "png": "jerry0.png",
+      "tim": "jerry0.tim",
+      "metadata": "jerry0.png.txt",
+      "source_group": "Left"
+    },
+    {
+      "sheet": "jerry1",
+      "png": "jerry1.png",
+      "tim": "jerry1.tim",
+      "metadata": "jerry1.png.txt",
+      "source_group": "Left"
+    },
+    {
+      "sheet": "jerry2",
+      "png": "jerry2.png",
+      "tim": "jerry2.tim",
+      "metadata": "jerry2.png.txt",
+      "source_group": "Left"
+    },
+    {
+      "sheet": "jerry3",
+      "png": "jerry3.png",
+      "tim": "jerry3.tim",
+      "metadata": "jerry3.png.txt",
+      "source_group": "Left"
+    },
+    {
+      "sheet": "jerry4",
+      "png": "jerry4.png",
+      "tim": "jerry4.tim",
+      "metadata": "jerry4.png.txt",
+      "source_group": "Left"
+    },
+    {
+      "sheet": "jerry5",
+      "png": "jerry5.png",
+      "tim": "jerry5.tim",
+      "metadata": "jerry5.png.txt",
+      "source_group": "Down"
+    },
+    {
+      "sheet": "jerry6",
+      "png": "jerry6.png",
+      "tim": "jerry6.tim",
+      "metadata": "jerry6.png.txt",
+      "source_group": "Down"
+    },
+    {
+      "sheet": "jerry7",
+      "png": "jerry7.png",
+      "tim": "jerry7.tim",
+      "metadata": "jerry7.png.txt",
+      "source_group": "Down"
+    },
+    {
+      "sheet": "jerry8",
+      "png": "jerry8.png",
+      "tim": "jerry8.tim",
+      "metadata": "jerry8.png.txt",
+      "source_group": "Down"
+    },
+    {
+      "sheet": "jerry9",
+      "png": "jerry9.png",
+      "tim": "jerry9.tim",
+      "metadata": "jerry9.png.txt",
+      "source_group": "Up"
+    },
+    {
+      "sheet": "jerry10",
+      "png": "jerry10.png",
+      "tim": "jerry10.tim",
+      "metadata": "jerry10.png.txt",
+      "source_group": "Up"
+    },
+    {
+      "sheet": "jerry11",
+      "png": "jerry11.png",
+      "tim": "jerry11.tim",
+      "metadata": "jerry11.png.txt",
+      "source_group": "Up"
+    },
+    {
+      "sheet": "jerry12",
+      "png": "jerry12.png",
+      "tim": "jerry12.tim",
+      "metadata": "jerry12.png.txt",
+      "source_group": "Right"
+    },
+    {
+      "sheet": "jerry13",
+      "png": "jerry13.png",
+      "tim": "jerry13.tim",
+      "metadata": "jerry13.png.txt",
+      "source_group": "Right"
+    },
+    {
+      "sheet": "jerry14",
+      "png": "jerry14.png",
+      "tim": "jerry14.tim",
+      "metadata": "jerry14.png.txt",
+      "source_group": "Right"
+    },
+    {
+      "sheet": "jerry15",
+      "png": "jerry15.png",
+      "tim": "jerry15.tim",
+      "metadata": "jerry15.png.txt",
+      "source_group": "Idle"
+    },
+    {
+      "sheet": "jerry16",
+      "png": "jerry16.png",
+      "tim": "jerry16.tim",
+      "metadata": "jerry16.png.txt",
+      "source_group": "Idle"
+    },
+    {
+      "sheet": "jerry17",
+      "png": "jerry17.png",
+      "tim": "jerry17.tim",
+      "metadata": "jerry17.png.txt",
+      "source_group": "Idle"
+    },
+    {
+      "sheet": "jerry18",
+      "png": "jerry18.png",
+      "tim": "jerry18.tim",
+      "metadata": "jerry18.png.txt",
+      "source_group": "Talk"
+    },
+    {
+      "sheet": "jerry19",
+      "png": "jerry19.png",
+      "tim": "jerry19.tim",
+      "metadata": "jerry19.png.txt",
+      "source_group": "Talk"
+    },
+    {
+      "sheet": "jerry20",
+      "png": "jerry20.png",
+      "tim": "jerry20.tim",
+      "metadata": "jerry20.png.txt",
+      "source_group": "Talk"
+    }
+  ]
+}

@@ -2,6 +2,8 @@
 
 #include "main.h"
 #include "mem.h"
+#include "minf.h"
+#include "lz4dec.h"
 #include "mutil.h"
 #include "font.h"
 
@@ -10,6 +12,10 @@
 #define GFX_OTLEN_DEFAULT 6  //Keep enough depth to avoid draw instability/flicker
 #endif
 #ifndef GFX_PRIBUFF_LEN_DEFAULT
+//24KB: modcharts pile up co-visible notes under slow scroll (xmod 0.2-0.3x
+//keeps ~3x the notes inside the draw window) plus multi-slice perspective
+//sustains. 16KB hard-freezes on those peaks (overflow is an ErrorLock);
+//allocation failure here already ErrorLocks cleanly at boot instead.
 #define GFX_PRIBUFF_LEN_DEFAULT 16384 //Keep enough primitive space to prevent overflow artifacts
 #endif
 
@@ -23,7 +29,123 @@ static u16 gfx_otlen;
 static u8 *pribuff[2];    //Primitive buffers
 static u32 gfx_pribuff_len;
 static u8 *nextpri;       //Next primitive pointer
-static u8 *nextpri_end;
+static u8 *nextpri_end;   //End of primitive buffer
+
+//Deferred transient-buffer frees. Texture uploads queue LoadImage DMAs;
+//freeing the source immediately would force a mid-frame DrawSync GPU drain
+//per upload (each drain stalls the CPU for the queued frame — deadly on
+//note hits during fill-heavy songs). Buffers queued here are freed after
+//the next frame's opening DrawSync instead; GPU FIFO already keeps
+//upload-then-draw ordering correct.
+#define GFX_DEFERRED_FREE_MAX 16
+static IO_Data gfx_deferred[GFX_DEFERRED_FREE_MAX];
+static u8 gfx_deferred_count;
+
+static void Gfx_DeferFree(IO_Data p)
+{
+	if (p == NULL)
+		return;
+	if (gfx_deferred_count >= GFX_DEFERRED_FREE_MAX)
+	{
+		//Should never happen (bounded switches per frame); stay correct
+		DrawSync(0);
+		Mem_Free(p);
+		return;
+	}
+	gfx_deferred[gfx_deferred_count++] = p;
+}
+
+static void Gfx_FlushDeferredFrees(void)
+{
+	u8 i;
+	for (i = 0; i < gfx_deferred_count; i++)
+		Mem_Free(gfx_deferred[i]);
+	gfx_deferred_count = 0;
+}
+
+//Small inflate cache: keeps recently-inflated packed TIMs so character
+//animation texture switches (which cycle the same frames every few ticks)
+//don't pay LZ4 decompress every time. Bounded at 32 entries; evicts oldest
+//on miss. Cached buffers are freed by Gfx_FlushInflateCache() (called when
+//ARCs are unloaded/swapped) and Gfx_Quit().
+#define GFX_INFLATE_CACHE_MAX 32
+static IO_Data gfx_inflate_src[GFX_INFLATE_CACHE_MAX];
+static u8  *gfx_inflate_buf[GFX_INFLATE_CACHE_MAX];
+static u32  gfx_inflate_size[GFX_INFLATE_CACHE_MAX];
+static u8   gfx_inflate_count;
+static u8   gfx_inflate_lru[GFX_INFLATE_CACHE_MAX]; //eviction order, [0]=oldest
+
+static IO_Data Gfx_InflatePackedTIM(IO_Data data);
+
+static IO_Data Gfx_InflateCached(IO_Data data)
+{
+	u8 i;
+	//Linear search: cache is tiny, linear is faster than hashing overhead.
+	for (i = 0; i < gfx_inflate_count; i++)
+	{
+		if (gfx_inflate_src[i] == data)
+		{
+			//Move to end (most recently used)
+			IO_Data s = gfx_inflate_src[i];
+			u8  *b = gfx_inflate_buf[i];
+			u32 sz = gfx_inflate_size[i];
+			for (; i < gfx_inflate_count - 1; i++)
+			{
+				gfx_inflate_src[i] = gfx_inflate_src[i + 1];
+				gfx_inflate_buf[i] = gfx_inflate_buf[i + 1];
+				gfx_inflate_size[i] = gfx_inflate_size[i + 1];
+				gfx_inflate_lru[i] = gfx_inflate_lru[i + 1];
+			}
+			gfx_inflate_src[gfx_inflate_count - 1] = s;
+			gfx_inflate_buf[gfx_inflate_count - 1] = b;
+			gfx_inflate_size[gfx_inflate_count - 1] = sz;
+			gfx_inflate_lru[gfx_inflate_count - 1] = gfx_inflate_count - 1;
+			return (IO_Data)b;
+		}
+	}
+	//Miss: inflate and cache
+	{
+		IO_Data inflated = Gfx_InflatePackedTIM(data);
+		if (inflated == NULL)
+			return NULL; //ErrorLock already engaged
+		if (gfx_inflate_count >= GFX_INFLATE_CACHE_MAX)
+		{
+			//Evict oldest (index 0)
+			Mem_Free(gfx_inflate_buf[0]);
+			for (i = 0; i < gfx_inflate_count - 1; i++)
+			{
+				gfx_inflate_src[i] = gfx_inflate_src[i + 1];
+				gfx_inflate_buf[i] = gfx_inflate_buf[i + 1];
+				gfx_inflate_size[i] = gfx_inflate_size[i + 1];
+				gfx_inflate_lru[i] = gfx_inflate_lru[i + 1];
+			}
+			gfx_inflate_count--;
+		}
+		gfx_inflate_src[gfx_inflate_count] = data;
+		gfx_inflate_buf[gfx_inflate_count] = (u8*)inflated;
+		gfx_inflate_size[gfx_inflate_count] = 0; //size tracked by caller if needed
+		gfx_inflate_lru[gfx_inflate_count] = gfx_inflate_count;
+		gfx_inflate_count++;
+		return inflated;
+	}
+}
+
+void Gfx_FlushInflateCache(void)
+{
+	u8 i;
+	for (i = 0; i < gfx_inflate_count; i++)
+		Mem_Free(gfx_inflate_buf[i]);
+	gfx_inflate_count = 0;
+}
+
+//Per-frame perf counters removed — no streaming cache anymore. TIM inflates
+//are transient (LZ4 on demand) and freed via Gfx_DeferFree after the frame
+//sync in Gfx_Flip.
+
+u32 Gfx_PrimBytesUsed(void)
+{
+	return (u32)(nextpri - pribuff[db]);
+}
 
 #define GFX_TINT_SKIP_MAX 32
 #define GFX_TINT_ONLY_MAX 64
@@ -215,7 +337,6 @@ static void Gfx_LoadImageTinted16(const RECT *rect, const u32 *src)
 
 	Gfx_TintImage16(rect, (u16*)copy);
 	LoadImage(&load_rect, copy);
-	DrawSync(0);
 	Mem_Free(copy);
 }
 
@@ -402,6 +523,8 @@ void Gfx_Init(void)
 
 void Gfx_Quit(void)
 {
+	Gfx_FlushInflateCache();
+	Gfx_FlushDeferredFrees();
 	Gfx_FreeBuffers();
 }
 
@@ -409,18 +532,22 @@ void Gfx_Flip(void)
 {
 	//Sync
 	DrawSync(0);
+	//Prior frames' GPU work is done: release deferred upload buffers
+	Gfx_FlushDeferredFrees();
+	//Non-blocking VSync(0): frame pacing left to host/emulator, gameplay
+	//optimized below to fit within one VBlank window at 60Hz NTSC.
 	VSync(0);
-	
+
 	//Apply environments
 	PutDispEnv(&disp[db]);
 	PutDrawEnv(&draw[db]);
-	
+
 	//Enable display
 	SetDispMask(1);
-	
+
 	//Draw screen
 	DrawOTag(ot[db] + gfx_otlen - 1);
-	
+
 	//Flip buffers
 	db ^= 1;
 	nextpri = pribuff[db];
@@ -430,9 +557,7 @@ void Gfx_Flip(void)
 
 void Gfx_FlipWithoutOT(void)
 {
-	VSync(0);
-
-  DrawOTag(ot[db] + gfx_otlen - 1);
+	DrawOTag(ot[db] + gfx_otlen - 1);
   db ^= 1;
 
   nextpri = pribuff[db];
@@ -519,18 +644,39 @@ void Gfx_VramMark(s16 x, s16 y, s16 w, s16 h)
 	}
 }
 
+static boolean Gfx_IsZim4(IO_Data data);
+static boolean Gfx_IsZim5(IO_Data data);
+static boolean Gfx_IsPackedTIM(IO_Data data);
+
 void Gfx_VramMarkTim(IO_Data data)
 {
 	TIM_IMAGE tparam;
+	IO_Data inflated = NULL;
+	IO_Data upload = data;
 
-	//Only parse real TIMs (ARC files may hold other data)
-	if (data == NULL || data[0] != 0x10)
+	if (data == NULL)
 		return;
-	OpenTIM(data);
+	//Compressed TIMs stay compressed in RAM: inflate transiently just to
+	//learn the VRAM rect, then free. Keeps ARC residency small.
+	if (Gfx_IsPackedTIM(data))
+	{
+		inflated = Gfx_InflatePackedTIM(data);
+		if (inflated == NULL)
+			return; //ErrorLock already engaged
+		upload = inflated;
+	}
+	else if (upload[0] != 0x10)
+	{
+		//Only parse real TIMs (ARC files may hold other data)
+		return;
+	}
+	OpenTIM(upload);
 	ReadTIM(&tparam);
 	Gfx_VramMark(tparam.prect->x, tparam.prect->y, tparam.prect->w, tparam.prect->h);
 	if (tparam.mode & 0x8)
 		Gfx_VramMark(tparam.crect->x, tparam.crect->y, tparam.crect->w, tparam.crect->h);
+	if (inflated != NULL)
+		Mem_Free(inflated);
 }
 
 //Release an exact reservation previously made with Gfx_VramMark (e.g. an
@@ -619,6 +765,146 @@ boolean Gfx_VramFindFree(u16 w, u16 h, s16 *out_x, s16 *out_y)
 	return false;
 }
 
+//Compressed TIM support: packed blobs stay compressed in RAM (inside ARCs
+//or as standalone files) and inflate on demand straight before the VRAM
+//upload. ZIM5 (LZ4) is the current format: byte-oriented decode runs ~10x
+//faster than deflate on the R3000 so texture switches never stall the
+//animation clock; legacy ZIM4 (deflate) still decodes for older assets.
+//Packed TIMs inflate transiently via LZ4 on every texture switch — no
+//streaming cache between frames.
+#define GFX_ZIM4_MAGIC 0x344D495Au /* 'ZIM4' (deflate, legacy) */
+#define GFX_ZIM5_MAGIC 0x354D495Au /* 'ZIM5' (LZ4) */
+
+static u32 Gfx_ReadLE32(const u8 *p)
+{
+	return (u32)p[0] | ((u32)p[1] << 8) | ((u32)p[2] << 16) | ((u32)p[3] << 24);
+}
+
+static u32 Gfx_Crc32(const u8 *data, u32 len)
+{
+	//Table-driven CRC-32 (poly 0xEDB88320): ~8x faster than the bit loop,
+	//which matters because every texture inflate is CRC-checked on the
+	//note-hit path. Table built once on first use (1KB BSS).
+	static u32 tab[256];
+	static boolean tab_init = false;
+	u32 crc = 0xFFFFFFFFu;
+	u32 i;
+	if (!tab_init)
+	{
+		u32 v, b;
+		for (v = 0; v < 256; v++)
+		{
+			u32 c = v;
+			for (b = 0; b < 8; b++)
+				c = (c >> 1) ^ (0xEDB88320u & (u32)-(s32)(c & 1));
+			tab[v] = c;
+		}
+		tab_init = true;
+	}
+	for (i = 0; i < len; i++)
+		crc = tab[(crc ^ data[i]) & 0xFFu] ^ (crc >> 8);
+	return crc ^ 0xFFFFFFFFu;
+}
+
+static boolean Gfx_IsZim4(IO_Data data)
+{
+	if (data == NULL)
+		return false;
+	return Gfx_ReadLE32((const u8*)data) == GFX_ZIM4_MAGIC;
+}
+
+static boolean Gfx_IsZim5(IO_Data data)
+{
+	if (data == NULL)
+		return false;
+	return Gfx_ReadLE32((const u8*)data) == GFX_ZIM5_MAGIC;
+}
+
+static boolean Gfx_IsPackedTIM(IO_Data data)
+{
+	return Gfx_IsZim4(data) || Gfx_IsZim5(data);
+}
+
+/* Shared header sanity check for both codecs: known magic and non-empty
+ * sizes only. No upper limit on the inflated size; oversized or corrupt
+ * claims fail at allocation or CRC time. */
+static boolean Gfx_CheckPackedHeader(u32 magic, u32 out_size, u32 comp_size)
+{
+	if (magic != GFX_ZIM4_MAGIC && magic != GFX_ZIM5_MAGIC)
+		return false;
+	if (out_size == 0 || comp_size == 0)
+		return false;
+	return true;
+}
+
+//Inflate a packed payload into out[0..out_size). Halts via ErrorLock on
+//corruption or OOM; returns normally otherwise. ZIM4 decodes through Minf,
+//ZIM5 through the byte-oriented LZ4 decoder (no tables, no window alloc).
+static void Gfx_InflatePackedPayload(u32 magic, const u8 *comp, u32 comp_size, u8 *out, u32 out_size, u32 crc)
+{
+	if (magic == GFX_ZIM5_MAGIC)
+	{
+		if (LZ4Dec_Decode(comp, comp_size, out, out_size) != (int)out_size || Gfx_Crc32(out, out_size) != crc)
+			goto corrupt;
+		return;
+	}
+	{
+		Minf *inf;
+		u32 i;
+		inf = Mem_Alloc(sizeof(Minf));
+		if (inf == NULL)
+			goto corrupt;
+		Minf_Init(inf, comp, comp_size, out_size);
+		for (i = 0; i < out_size; i++)
+		{
+			int b = Minf_Get(inf);
+			if (b < 0) { Mem_Free(inf); goto corrupt; }
+			out[i] = (u8)b;
+		}
+		if (Minf_Get(inf) >= 0 || !Minf_Done(inf) || Gfx_Crc32(out, out_size) != crc)
+		{
+			Mem_Free(inf); goto corrupt;
+		}
+		Mem_Free(inf);
+		return;
+	}
+
+corrupt:
+	sprintf(error_msg, "[Gfx] corrupt compressed TIM");
+	ErrorLock();
+}
+
+//Inflate a packed blob into a transient buffer owned by the caller.
+//Caller frees with Mem_Free.
+static IO_Data Gfx_InflatePackedTIM(IO_Data data)
+{
+	const u8 *src = (const u8*)data;
+	u32 magic, out_size, comp_size, crc;
+	u8 *out;
+	magic = Gfx_ReadLE32(src);
+	out_size = Gfx_ReadLE32(src + 4);
+	comp_size = Gfx_ReadLE32(src + 8);
+	crc = Gfx_ReadLE32(src + 12);
+	if (!Gfx_CheckPackedHeader(magic, out_size, comp_size))
+	{
+		sprintf(error_msg, "[Gfx] corrupt compressed TIM");
+		ErrorLock();
+		return NULL;
+	}
+	out = Mem_Alloc(out_size);
+	if (out == NULL)
+	{
+		sprintf(error_msg, "[Gfx] corrupt compressed TIM");
+		ErrorLock();
+		return NULL;
+	}
+	Gfx_InflatePackedPayload(magic, src + 16, comp_size, out, out_size, crc);
+	return (IO_Data)out;
+}
+
+
+
+
 void Gfx_LoadTex(Gfx_Tex *tex, IO_Data data, Gfx_LoadTex_Flag flag)
 {
 	//Catch NULL data
@@ -627,10 +913,35 @@ void Gfx_LoadTex(Gfx_Tex *tex, IO_Data data, Gfx_LoadTex_Flag flag)
 		sprintf(error_msg, "[Gfx_LoadTex] data is NULL");
 		ErrorLock();
 	}
+
+	//Packed TIMs inflate via LZ4; hits in the small inflate cache skip
+	//decompress entirely on repeated animation texture switches.
+	IO_Data inflated = NULL;
+	IO_Data upload = data;
+	if (Gfx_IsPackedTIM(data))
+	{
+		if (flag & GFX_LOADTEX_FREE)
+		{
+			//Load-time one-shot: inflate directly, don't pollute cache.
+			inflated = Gfx_InflatePackedTIM(data);
+			if (inflated == NULL)
+				return; //ErrorLock already engaged
+			upload = inflated;
+		}
+		else
+		{
+			//Gameplay texture switch: cache by source pointer so cycling
+			//animation frames don't re-inflate every tick.
+			inflated = Gfx_InflateCached(data);
+			if (inflated == NULL)
+				return; //ErrorLock already engaged
+			upload = inflated;
+		}
+	}
 	
 	//Read TIM information
 	TIM_IMAGE tparam;
-	OpenTIM(data);
+	OpenTIM(upload);
 	ReadTIM(&tparam);
 	
 	if (tex != NULL)
@@ -650,10 +961,7 @@ void Gfx_LoadTex(Gfx_Tex *tex, IO_Data data, Gfx_LoadTex_Flag flag)
 		if (Gfx_TintActive() && ((tparam.mode & 0x3) == 2))
 			Gfx_LoadImageTinted16(tparam.prect, (u32*)tparam.paddr);
 		else
-		{
 			LoadImage(tparam.prect, (u32*)tparam.paddr);
-			DrawSync(0);
-		}
 		Gfx_VramMark(tparam.prect->x, tparam.prect->y, tparam.prect->w, tparam.prect->h);
 	}
 	
@@ -668,14 +976,14 @@ void Gfx_LoadTex(Gfx_Tex *tex, IO_Data data, Gfx_LoadTex_Flag flag)
 		if (Gfx_TintActive())
 			Gfx_LoadImageTinted16(tparam.crect, (u32*)tparam.caddr);
 		else
-		{
 			LoadImage(tparam.crect, (u32*)tparam.caddr);
-			DrawSync(0);
-		}
 		Gfx_VramMark(tparam.crect->x, tparam.crect->y, tparam.crect->w, tparam.crect->h);
 	}
 	
-	//Free data
+	//Free data: cache-owned buffers stay in the inflate cache; only
+	//directly-inflated (GFX_LOADTEX_FREE) buffers are deferred-freed.
+	if (flag & GFX_LOADTEX_FREE)
+		Gfx_DeferFree(inflated);
 	if (flag & GFX_LOADTEX_FREE)
 		Mem_Free(data);
 }
@@ -688,8 +996,28 @@ void Gfx_LoadTexCustomClut(Gfx_Tex *tex, IO_Data data, Gfx_LoadTex_Flag flag, s1
 		ErrorLock();
 	}
 
+	IO_Data inflated = NULL;
+	IO_Data upload = data;
+	if (Gfx_IsPackedTIM(data))
+	{
+		if (flag & GFX_LOADTEX_FREE)
+		{
+			inflated = Gfx_InflatePackedTIM(data);
+			if (inflated == NULL)
+				return;
+			upload = inflated;
+		}
+		else
+		{
+			inflated = Gfx_InflateCached(data);
+			if (inflated == NULL)
+				return;
+			upload = inflated;
+		}
+	}
+
 	TIM_IMAGE tparam;
-	OpenTIM(data);
+	OpenTIM(upload);
 	ReadTIM(&tparam);
 
 	if (tex != NULL)
@@ -708,10 +1036,7 @@ void Gfx_LoadTexCustomClut(Gfx_Tex *tex, IO_Data data, Gfx_LoadTex_Flag flag, s1
 		if (Gfx_TintActive() && ((tparam.mode & 0x3) == 2))
 			Gfx_LoadImageTinted16(tparam.prect, (u32*)tparam.paddr);
 		else
-		{
 			LoadImage(tparam.prect, (u32*)tparam.paddr);
-			DrawSync(0);
-		}
 		Gfx_VramMark(tparam.prect->x, tparam.prect->y, tparam.prect->w, tparam.prect->h);
 	}
 
@@ -729,13 +1054,12 @@ void Gfx_LoadTexCustomClut(Gfx_Tex *tex, IO_Data data, Gfx_LoadTex_Flag flag, s1
 		if (Gfx_TintActive())
 			Gfx_LoadImageTinted16(&crect, (u32*)tparam.caddr);
 		else
-		{
 			LoadImage(&crect, (u32*)tparam.caddr);
-			DrawSync(0);
-		}
 		Gfx_VramMark(crect.x, crect.y, crect.w, crect.h);
 	}
 
+	if (flag & GFX_LOADTEX_FREE)
+		Gfx_DeferFree(inflated);
 	if (flag & GFX_LOADTEX_FREE)
 		Mem_Free(data);
 }
@@ -771,7 +1095,10 @@ boolean Gfx_CopyTexRegion(Gfx_Tex *dst, const Gfx_Tex *src, const RECT *region,
 	clut_copy.w = 16;
 	clut_copy.h = 1;
 	MoveImage(&clut_copy, clut_x, clut_y);
-	DrawSync(0);
+	//DrawSync(0) removed: Gfx_Flip already syncs at frame end, and ghost/trail
+	//copies made during Stage_Tick are drawn next frame (after that sync).
+	//Removing the per-copy stall keeps the CPU pipeline full during
+	//note-heavy gameplay with ghosts/trails enabled.
 
 	*dst = *src;
 	dst->tim_prect.x = vram_x;

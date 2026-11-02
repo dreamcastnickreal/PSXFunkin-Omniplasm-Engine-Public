@@ -184,7 +184,7 @@ void Back_Kitchen_DrawHUD(StageBack *back)
     fy = stage.camera.y;
 
     // Force reload of hands A, B, C at step 1824 on 5_2
-    if (stage.stage_id == StageId_5_2 && stage.song_step == 1824 && (stage.flag & STAGE_FLAG_JUST_STEP))
+    if (stage.stage_id == StageId_6_2 && stage.song_step == 1824 && (stage.flag & STAGE_FLAG_JUST_STEP))
     {
         this->handa_frame = this->handa_tex_id = 0xFF;
         this->handb_frame = this->handb_tex_id = 0xFE;
@@ -667,7 +667,7 @@ StageBack *Back_Kitchen_New(void)
 	Gfx_SetClear(0, 0, 0);
 	
 	//Load background textures
-	IO_Data arc_back = IO_Read("\\KITCHEN\\BACK.ARC;1");
+	IO_Data arc_back = IO_Read("\\STAGES\\KITCHEN\\BACK.ARC;1");
 	Gfx_LoadTex(&this->tex_back0, Archive_Find(arc_back, "back0.tim"), 0);
 	Gfx_LoadTex(&this->tex_back1, Archive_Find(arc_back, "back1.tim"), 0);
 	Gfx_LoadTex(&this->tex_bg0, Archive_Find(arc_back, "bg0.tim"), 0);
@@ -677,11 +677,11 @@ StageBack *Back_Kitchen_New(void)
 	Mem_Free(arc_back);
 	
 	//Load hand textures
-	this->arc_handa = IO_Read("\\KITCHEN\\HANDA.ARC;1");
+	this->arc_handa = IO_Read("\\STAGES\\KITCHEN\\HANDA.ARC;1");
 	this->arc_handa_ptr[0] = Archive_Find(this->arc_handa, "handa.tim");
-	this->arc_handb = IO_Read("\\KITCHEN\\HANDB.ARC;1");
+	this->arc_handb = IO_Read("\\STAGES\\KITCHEN\\HANDB.ARC;1");
 	this->arc_handb_ptr[0] = Archive_Find(this->arc_handb, "handb.tim");
-	this->arc_handc = IO_Read("\\KITCHEN\\HANDC.ARC;1");
+	this->arc_handc = IO_Read("\\STAGES\\KITCHEN\\HANDC.ARC;1");
 	this->arc_handc_ptr[0] = Archive_Find(this->arc_handc, "handc.tim");
 
 	//Initialize hand state

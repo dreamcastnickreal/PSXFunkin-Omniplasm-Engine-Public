@@ -9,7 +9,7 @@
 
 #include "../character.h"
 
-//GF character functions
+//Logan character functions
 Character *Char_Logan_New(fixed_t x, fixed_t y, fixed_t scale);
 
 #endif

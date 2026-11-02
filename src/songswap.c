@@ -29,6 +29,8 @@ void SongSwap_PlayXAAtCentiseconds(s32 centiseconds)
 		Audio_PlayXA_TrackDisc2Centiseconds(stage.stage_def->music_track, 0x40, stage.stage_def->music_channel, false, centiseconds);
 	} else if (currentDisc == 3) {
 		Audio_PlayXA_TrackDisc3Centiseconds(stage.stage_def->music_track, 0x40, stage.stage_def->music_channel, false, centiseconds);
+	} else if (currentDisc == 4) {
+		Audio_PlayXA_TrackDisc4Centiseconds(stage.stage_def->music_track, 0x40, stage.stage_def->music_channel, false, centiseconds);
 	}
 }
 
@@ -130,7 +132,7 @@ void SongSwap_Tick(void)
 		case StageId_4_8:
 			SongSwap_AllStars();
 			break;
-		case StageId_5_2:
+		case StageId_6_2:
 			SongSwap_RottenSmoothie();
 			break;
 

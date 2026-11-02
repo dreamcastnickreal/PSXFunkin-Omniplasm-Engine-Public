@@ -23,7 +23,10 @@ freely, subject to the following restrictions:
 */
 
 #include "common.h"
+#include <lz4.h>
 #include "libpsxav/libpsxav.h"
+
+#define VAG_LZ4_CHUNK_SIZE 4096u
 
 static time_t get_elapsed_time(settings_t *settings) {
 	if (!settings->show_progress) {
@@ -58,7 +61,7 @@ static psx_audio_xa_settings_t settings_to_libpsxav_xa_audio(settings_t *setting
 	return new_settings;
 };
 
-void write_vag_header(int size_per_channel, uint8_t *header, settings_t *settings) {
+static void write_vag_header(int size_per_channel, uint8_t *header, settings_t *settings) {
 	// Magic
 	header[0x00] = 'V';
 	header[0x01] = 'A';
@@ -98,17 +101,96 @@ void write_vag_header(int size_per_channel, uint8_t *header, settings_t *setting
 	memset(header + 0x20, 0, 16);
 }
 
+static void write_vag_lz4_header(int size_per_channel, uint8_t *header, settings_t *settings) {
+	memset(header, 0, 48);
+	header[0x00] = 'V';
+	header[0x01] = 'A';
+	header[0x02] = 'G';
+	header[0x03] = 'l';
+	header[0x04] = 0x00;
+	header[0x05] = 0x00;
+	header[0x06] = 0x00;
+	header[0x07] = 0x20;
+
+	header[0x08] = (uint8_t)VAG_LZ4_CHUNK_SIZE;
+	header[0x09] = (uint8_t)(VAG_LZ4_CHUNK_SIZE >> 8);
+	header[0x0a] = (uint8_t)(VAG_LZ4_CHUNK_SIZE >> 16);
+	header[0x0b] = (uint8_t)(VAG_LZ4_CHUNK_SIZE >> 24);
+	header[0x0c] = (uint8_t)(size_per_channel >> 24);
+	header[0x0d] = (uint8_t)(size_per_channel >> 16);
+	header[0x0e] = (uint8_t)(size_per_channel >> 8);
+	header[0x0f] = (uint8_t)size_per_channel;
+	header[0x10] = (uint8_t)(settings->frequency >> 24);
+	header[0x11] = (uint8_t)(settings->frequency >> 16);
+	header[0x12] = (uint8_t)(settings->frequency >> 8);
+	header[0x13] = (uint8_t)settings->frequency;
+	header[0x1e] = (uint8_t)settings->channels;
+	header[0x1f] = 0x00;
+	memset(header + 0x20, 0, 16);
+}
+
+static size_t vag_lz4_payload_size(const uint8_t *src, size_t src_len) {
+	size_t total = 0;
+	for (size_t offset = 0; offset < src_len; offset += VAG_LZ4_CHUNK_SIZE) {
+		size_t chunk_len = src_len - offset;
+		if (chunk_len > VAG_LZ4_CHUNK_SIZE)
+			chunk_len = VAG_LZ4_CHUNK_SIZE;
+		int max_comp = LZ4_compressBound((int)chunk_len);
+		uint8_t *buffer;
+		int comp_len;
+		if (max_comp <= 0)
+			return SIZE_MAX;
+		buffer = malloc((size_t)max_comp);
+		if (buffer == NULL)
+			return SIZE_MAX;
+		comp_len = LZ4_compress_default((const char *)(src + offset), (char *)buffer, (int)chunk_len, max_comp);
+		free(buffer);
+		if (comp_len <= 0)
+			return SIZE_MAX;
+		total += 4u + (size_t)comp_len;
+	}
+	return total;
+}
+
+static int write_vag_lz4_chunk(FILE *output, const uint8_t *src, size_t src_len) {
+	int max_comp = LZ4_compressBound((int)src_len);
+	uint8_t *buffer;
+	int comp_len;
+	uint8_t lenbuf[4];
+	if (max_comp <= 0)
+		return -1;
+	buffer = malloc((size_t)max_comp);
+	if (buffer == NULL)
+		return -1;
+	comp_len = LZ4_compress_default((const char *)src, (char *)buffer, (int)src_len, max_comp);
+	if (comp_len <= 0) {
+		free(buffer);
+		return -1;
+	}
+	lenbuf[0] = (uint8_t)comp_len;
+	lenbuf[1] = (uint8_t)(comp_len >> 8);
+	lenbuf[2] = (uint8_t)(comp_len >> 16);
+	lenbuf[3] = (uint8_t)(comp_len >> 24);
+	if (fwrite(lenbuf, sizeof(lenbuf), 1, output) != 1 || fwrite(buffer, (size_t)comp_len, 1, output) != 1) {
+		free(buffer);
+		return -1;
+	}
+	free(buffer);
+	return comp_len;
+}
+
 void encode_file_spu(settings_t *settings, FILE *output) {
-	psx_audio_encoder_channel_state_t audio_state;	
+	psx_audio_encoder_channel_state_t audio_state; 
 	int audio_samples_per_block = psx_audio_spu_get_samples_per_block();
 	int block_size = psx_audio_spu_get_buffer_size_per_block();
 	uint8_t buffer[16];
 	int block_count;
+	uint8_t *raw = NULL;
+	size_t raw_cap = 0, raw_size = 0;
+	uint8_t header[48];
 
 	memset(&audio_state, 0, sizeof(psx_audio_encoder_channel_state_t));
 
-	// The header must be written after the data as we don't yet know the
-	// number of audio samples.
 	if (settings->format == FORMAT_VAG) {
 		fseek(output, 48, SEEK_SET);
 	}
@@ -126,9 +208,19 @@ void encode_file_spu(settings_t *settings, FILE *output) {
 		if (settings->end_of_input) {
 			buffer[1] |= settings->loop ? PSX_AUDIO_SPU_LOOP_REPEAT : PSX_AUDIO_SPU_LOOP_END;
 		}
-
 		retire_av_data(settings, samples_length, 0);
-		fwrite(buffer, length, 1, output);
+		if (raw_size + (size_t)length > raw_cap) {
+			raw_cap = raw_size + (size_t)length + 4096u;
+			raw = realloc(raw, raw_cap);
+			if (raw == NULL) {
+				fprintf(stderr, "Out of memory while buffering VAG audio\n");
+				exit(1);
+			}
+		}
+		memcpy(raw + raw_size, buffer, (size_t)length);
+		raw_size += (size_t)length;
+		if (settings->format != FORMAT_VAG)
+			fwrite(buffer, length, 1, output);
 
 		time_t t = get_elapsed_time(settings);
 		if (t) {
@@ -142,18 +234,56 @@ void encode_file_spu(settings_t *settings, FILE *output) {
 	int padding_size = (block_count*block_size) % settings->alignment;
 	if (padding_size) {
 		padding_size = settings->alignment - padding_size;
-		uint8_t *padding = malloc(padding_size);
-		memset(padding, 0, padding_size);
-		fwrite(padding, padding_size, 1, output);
+		uint8_t *padding = calloc(1, padding_size);
+		if (padding == NULL) {
+			fprintf(stderr, "Out of memory while padding VAG audio\n");
+			exit(1);
+		}
+		if (raw_size + (size_t)padding_size > raw_cap) {
+			raw_cap = raw_size + (size_t)padding_size + 4096u;
+			raw = realloc(raw, raw_cap);
+			if (raw == NULL) {
+				fprintf(stderr, "Out of memory while padding VAG audio\n");
+				exit(1);
+			}
+		}
+		memcpy(raw + raw_size, padding, padding_size);
+		raw_size += padding_size;
+		if (settings->format != FORMAT_VAG)
+			fwrite(padding, padding_size, 1, output);
 		free(padding);
 	}
 
 	if (settings->format == FORMAT_VAG) {
-		uint8_t header[48];
-		memset(header, 0, 48);
-		write_vag_header(block_count*block_size, header, settings);
-		fseek(output, 0, SEEK_SET);
+		size_t comp_size = raw_size > 0 ? vag_lz4_payload_size(raw, raw_size) : 0;
+		memset(header, 0, sizeof(header));
+		if (comp_size != SIZE_MAX && 48u + comp_size < 48u + raw_size) {
+			write_vag_lz4_header((int)raw_size, header, settings);
+			rewind(output);
+			fwrite(header, 48, 1, output);
+			for (size_t offset = 0; offset < raw_size; offset += VAG_LZ4_CHUNK_SIZE) {
+				size_t chunk_len = raw_size - offset;
+				if (chunk_len > VAG_LZ4_CHUNK_SIZE)
+					chunk_len = VAG_LZ4_CHUNK_SIZE;
+				if (write_vag_lz4_chunk(output, raw + offset, chunk_len) < 0) {
+					write_vag_header((int)raw_size, header, settings);
+					rewind(output);
+					fwrite(header, 48, 1, output);
+					fwrite(raw, raw_size, 1, output);
+					free(raw);
+					return;
+				}
+			}
+			free(raw);
+			return;
+		}
+		write_vag_header((int)raw_size, header, settings);
+		rewind(output);
 		fwrite(header, 48, 1, output);
+		if (raw_size > 0)
+			fwrite(raw, raw_size, 1, output);
+		free(raw);
+		return;
 	}
 }
 

@@ -30,6 +30,7 @@ typedef enum
 	XA_MOD1B, //MOD1B.XA
 	XA_MOD1C, //MOD1C.XA
 	XA_MOD1D, //MOD1D.XA
+	XA_MOD1E, //MOD1D.XA
 	
 	XA_Max2,
 } XA_File2;
@@ -37,12 +38,20 @@ typedef enum
 typedef enum
 {
 	XA_Menu3,   //MENU3.XA
+	XA_Mod2A,   //MOD2A.XA
+
+	XA_Max3,
+} XA_File3;
+
+typedef enum
+{
+	XA_Menu4,   //MENU4.XA
 	XA_Aethos1, //AETHOS1.XA
 	XA_Aethos2, //AETHOS2.XA
 	XA_Aethos3, //AETHOS3.XA
-	
-	XA_Max3,
-} XA_File3;
+
+	XA_Max4,
+} XA_File4;
 
 typedef enum
 {
@@ -86,6 +95,9 @@ typedef enum
 	//MOD1D.XA
 	XA_Unbeatable, //Unbeatable
 	XA_AllStars, //All Stars
+	//MOD1E.XA
+	XA_Ticking, //Ticking
+	XA_Cuberoot, //Cuberoot
 	
 	XA_TrackMax2,
 } XA_Track2;
@@ -95,6 +107,18 @@ typedef enum
 	//MENU.XA
 	XA_GettinFreaky_Disc3, //Gettin' Freaky
 	XA_GameOver_Disc3,     //Game Over
+	//MOD2A.XA
+	XA_Applecore, //Applecore
+	XA_Frustration, //Frustration
+
+	XA_TrackMax3,
+} XA_Track3;
+
+typedef enum
+{
+	//MENU.XA
+	XA_GettinFreaky_Disc4, //Gettin' Freaky
+	XA_GameOver_Disc4,     //Game Over
 	//AETHOS1.XA
 	XA_Aethos, //Aethos
 	XA_RottenSmoothie, //Rotten Smoothie
@@ -104,15 +128,16 @@ typedef enum
 	//AETHOS3.XA
 	XA_WellDone, //Well Done
 	XA_HateBoner, //Hate Boner
-	
-	XA_TrackMax3,
-} XA_Track3;
+
+	XA_TrackMax4,
+} XA_Track4;
 
 
 //Audio functions
 u32 Audio_GetLengthDisc1(XA_Track1 lengthtrack);
 u32 Audio_GetLengthDisc2(XA_Track2 lengthtrack);
 u32 Audio_GetLengthDisc3(XA_Track3 lengthtrack);
+u32 Audio_GetLengthDisc4(XA_Track4 lengthtrack);
 void Audio_Init(void);
 void Audio_ReloadXAFiles(void);
 void Audio_Quit(void);
@@ -126,6 +151,9 @@ void Audio_SeekXA_TrackDisc2(XA_Track2 track, s32 start_position_seconds);
 void Audio_PlayXA_TrackDisc3(XA_Track3 track, u8 volume, u8 channel, boolean loop, s32 start_position_seconds);
 void Audio_PlayXA_TrackDisc3Centiseconds(XA_Track3 track, u8 volume, u8 channel, boolean loop, s32 start_position_centiseconds);
 void Audio_SeekXA_TrackDisc3(XA_Track3 track, s32 start_position_seconds);
+void Audio_PlayXA_TrackDisc4(XA_Track4 track, u8 volume, u8 channel, boolean loop, s32 start_position_seconds);
+void Audio_PlayXA_TrackDisc4Centiseconds(XA_Track4 track, u8 volume, u8 channel, boolean loop, s32 start_position_centiseconds);
+void Audio_SeekXA_TrackDisc4(XA_Track4 track, s32 start_position_seconds);
 void Audio_SetPos(s32 time);
 void Audio_PauseXA(void);
 void Audio_HandoffXA(void);

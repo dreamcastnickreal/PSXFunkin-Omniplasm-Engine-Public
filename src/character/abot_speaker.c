@@ -266,7 +266,7 @@ void ABotSpeaker_Tick(ABotSpeaker *this, fixed_t x, fixed_t y, fixed_t parallax)
 
 	//Auto-track eyes: look left at opponent, right at player
 	if (stage.cur_section != NULL)
-		this->eye_direction = (stage.cur_section->flag & SECTION_FLAG_OPPFOCUS) ? 1 : 0;
+		this->eye_direction = (stage.cur_section->flag & (SECTION_FLAG_OPPFOCUS | SECTION_FLAG_OPP2FOCUS)) ? 1 : 0;
 
 	//Update visualizer from XA loudness with smooth envelope
 	if (!this->frozen)

@@ -1,0 +1,70 @@
+{
+  "format": "psxfunkin-arc-input-v1",
+  "archive": "main",
+  "character": "Marvin",
+  "entries": [
+    {
+      "sheet": "marvin0",
+      "png": "marvin0.png",
+      "tim": "marvin0.tim",
+      "metadata": "marvin0.png.txt",
+      "source_group": "Left"
+    },
+    {
+      "sheet": "marvin1",
+      "png": "marvin1.png",
+      "tim": "marvin1.tim",
+      "metadata": "marvin1.png.txt",
+      "source_group": "Down"
+    },
+    {
+      "sheet": "marvin2",
+      "png": "marvin2.png",
+      "tim": "marvin2.tim",
+      "metadata": "marvin2.png.txt",
+      "source_group": "Up"
+    },
+    {
+      "sheet": "marvin3",
+      "png": "marvin3.png",
+      "tim": "marvin3.tim",
+      "metadata": "marvin3.png.txt",
+      "source_group": "Up"
+    },
+    {
+      "sheet": "marvin4",
+      "png": "marvin4.png",
+      "tim": "marvin4.tim",
+      "metadata": "marvin4.png.txt",
+      "source_group": "Right"
+    },
+    {
+      "sheet": "marvin5",
+      "png": "marvin5.png",
+      "tim": "marvin5.tim",
+      "metadata": "marvin5.png.txt",
+      "source_group": "Idle"
+    },
+    {
+      "sheet": "marvin6",
+      "png": "marvin6.png",
+      "tim": "marvin6.tim",
+      "metadata": "marvin6.png.txt",
+      "source_group": "Idle"
+    },
+    {
+      "sheet": "marvin7",
+      "png": "marvin7.png",
+      "tim": "marvin7.tim",
+      "metadata": "marvin7.png.txt",
+      "source_group": "Talk"
+    },
+    {
+      "sheet": "marvin8",
+      "png": "marvin8.png",
+      "tim": "marvin8.tim",
+      "metadata": "marvin8.png.txt",
+      "source_group": "Talk"
+    }
+  ]
+}

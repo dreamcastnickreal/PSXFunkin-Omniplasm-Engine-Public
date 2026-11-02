@@ -504,7 +504,8 @@ static void STR_RenderFrame(StreamBuffer *frame)
 		return;
 
 	// Do not force a full GPU sync every frame. Only wait if the previous MDEC
-	// path is still active before feeding the next frame.
+	// path is still active before feeding the next frame. Gfx_Flip already
+	// performs DrawSync at frame start, so no redundant stall here.
 	if (str_ctx->out_active)
 		DecDCToutSync(0);
 	DecDCTinSync(0);
@@ -608,7 +609,7 @@ static void Str_Update(u8 *video_clock)
 
 	/* Keep the presentation slot pending if disc/MDEC input is late. */
 	// Step-based end for rotten (1824) even without alt - use already playing STR and step
-	if (stage.stage_id == StageId_5_2 && stage.song_step >= 1824 && stage.movie_is_playing)
+	if (stage.stage_id == StageId_6_2 && stage.song_step >= 1824 && stage.movie_is_playing)
 	{
 		STR_StopStream();
 		return;
@@ -779,6 +780,10 @@ void Str_PlayFileEx(CdlFILE* file, boolean keep_game_xa, int fps_num, int fps_de
 			str_movie_audio_rearm_frames--;
 		}
 		Str_Update(&video_clock);
+
+		/* Lock the STR loop to 60 Hz so the chart doesn't outrun the
+		 * video/visuals on real hardware and weak emulators. */
+		VSync(0);
 	}
 
 	if (str_ctx != NULL)
@@ -798,11 +803,9 @@ void Str_PlayFileEx(CdlFILE* file, boolean keep_game_xa, int fps_num, int fps_de
 
 void Str_PlayFile(CdlFILE* file)
 {
-	// All STRs are video-only and use game XA (no embedded audio)
-	// Keep native fps from header if present, else heuristic 24/30
-	boolean is_gif_like = (file->size < 4000000);
-	int fps = is_gif_like ? 24 : 30;
-	Str_PlayFileEx(file, true, fps, 1);
+	// STR assets are encoded from the project's MP4 sources at 30 fps.
+	// Do not infer GIF provenance from file size.
+	Str_PlayFileEx(file, true, 30, 1);
 }
 
 void Str_Play(const char *filedir)
@@ -813,11 +816,8 @@ void Str_Play(const char *filedir)
 	CdSync(0, 0);
 
 	str_outside_gameplay = true;
-	// All STRs use game XA (even outside gameplay, preserving filter is harmless
-	// and keeps single codepath). Detect gif for 24 fps vs 30 fps.
-	boolean is_gif = (strstr(filedir, "ASINTRO") != NULL || strstr(filedir, "ACT4") != NULL);
-	int fps = is_gif ? 24 : 30;
-	Str_PlayFileEx(&file, true, fps, 1);
+	// All STRs use game XA and the project-wide 30 fps STR profile.
+	Str_PlayFileEx(&file, true, 30, 1);
 	str_outside_gameplay = false;
 }
 

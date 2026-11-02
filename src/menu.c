@@ -34,6 +34,8 @@
 #include "disc_swap_disc1.h"
 #include "disc_swap_disc2.h"
 #include "disc_swap_disc3.h"
+#include "disc_swap_disc4.h"
+#include "disc_build.h"
 
 static u32 Sounds[3];
 //Menu messages
@@ -391,12 +393,68 @@ void Menu_Load(MenuPage page)
     Sounds[2] = Audio_LoadVAGData(data, file.size);
     Mem_Free(data);
 
+	// Cross-disc song handoff (see DiscSwap_BootDisc): if the previous
+	// executable rebooted into this disc with a pending pick, validate it
+	// and jump straight into the song instead of showing the menu. The
+	// slot is cleared either way so every boot consumes it at most once;
+	// power-on garbage fails validation and boots the menu as usual.
+	{
+		volatile SwapBootRequest *req = (volatile SwapBootRequest*)SWAPBOOT_ADDR;
+		unsigned long sum;
+		StageId boot_id = StageId_1_1;
+		StageDiff boot_diff = StageDiff_Normal;
+		boolean boot_story = false;
+		boolean boot_song = false;
+		FlushCache();
+		if (req->magic == SWAPBOOT_MAGIC)
+		{
+			sum = SWAPBOOT_MAGIC ^ SWAPBOOT_XOR ^ (unsigned long)req->disc ^
+				(unsigned long)req->id ^ (unsigned long)req->diff ^ (unsigned long)req->story;
+			if (sum == req->sum && req->disc == DISC_BUILD_ID &&
+				req->id < (unsigned)StageId_Temp &&
+				req->diff < (unsigned)StageDiff_Max && req->story <= 1)
+			{
+				int want = 0;
+				if (req->id <= (unsigned)StageId_3_3)
+					want = 1;
+				else if (req->id <= (unsigned)StageId_4_10)
+					want = 2;
+				else if (req->id <= (unsigned)StageId_5_2)
+					want = 3;
+				else
+					want = 4;
+				if (want == DISC_BUILD_ID)
+				{
+					boot_song = true;
+					boot_id = (StageId)req->id;
+					boot_diff = (StageDiff)req->diff;
+					boot_story = req->story ? true : false;
+				}
+			}
+		}
+		req->magic = 0;
+		if (boot_song)
+		{
+			// Same sequence as picking the song from the menu, minus the
+			// transition (the opening one just got cleared above).
+			Menu_Unload();
+			LoadScr_Start();
+			Stage_Load(boot_id, boot_diff, boot_story);
+			gameloop = GameLoop_Stage;
+			LoadScr_End();
+			return;
+		}
+	}
+
 	//Play menu music
 	if (currentDisc == 1) {
 		Audio_PlayXA_TrackDisc1(XA_GettinFreaky_Disc1, 0x40, 0, true, 0);
 		Audio_WaitPlayXA();
 	} else if (currentDisc == 2) {
 		Audio_PlayXA_TrackDisc2(XA_GettinFreaky_Disc2, 0x40, 0, true, 0);
+		Audio_WaitPlayXA();
+	} else if (currentDisc == 4) {
+		Audio_PlayXA_TrackDisc4(XA_GettinFreaky_Disc4, 0x40, 0, true, 0);
 		Audio_WaitPlayXA();
 	} else {
 		Audio_PlayXA_TrackDisc3(XA_GettinFreaky_Disc3, 0x40, 0, true, 0);
@@ -405,6 +463,7 @@ void Menu_Load(MenuPage page)
 	
 	//Set background colour
 	Gfx_SetClear(0, 0, 0);
+
 }
 
 void Menu_Unload(void)
@@ -413,7 +472,10 @@ void Menu_Unload(void)
 	Character_Free(menu.mgf);
 	Character_Free(menu.mbf);
 	Character_Free(menu.mdad);
-    Mem_Free(menu.weeks);
+	Mem_Free(menu.weeks);
+
+	//Clear inflate cache: menu ARCs are gone.
+	Gfx_FlushInflateCache();
 }
 
 void Menu_ToStage(StageId id, StageDiff diff, boolean story)
@@ -633,7 +695,7 @@ void Menu_Tick(void)
 			if (currentDisc == 1)
 			{
 				menu.font_arial.draw(&menu.font_arial,
-					"PSXFunkin Omniplasm Engine V1 - Disc 1",
+					"PSXFunkin Omniplasm Engine V1.1 - Disc 1",
 					16,
 					SCREEN_HEIGHT - 32,
 					FontAlign_Left
@@ -642,7 +704,7 @@ void Menu_Tick(void)
 			if (currentDisc == 2)
 			{
 				menu.font_arial.draw(&menu.font_arial,
-					"PSXFunkin Omniplasm Engine V1 - Disc 2",
+					"PSXFunkin Omniplasm Engine V1.1 - Disc 2",
 					16,
 					SCREEN_HEIGHT - 32,
 					FontAlign_Left
@@ -651,7 +713,7 @@ void Menu_Tick(void)
 			if (currentDisc == 3)
 			{
 				menu.font_arial.draw(&menu.font_arial,
-					"PSXFunkin Omniplasm Engine V1 - Disc 3",
+					"PSXFunkin Omniplasm Engine V1.1 - Disc 3",
 					16,
 					SCREEN_HEIGHT - 32,
 					FontAlign_Left
@@ -660,7 +722,7 @@ void Menu_Tick(void)
 			if (currentDisc == 4)
 			{
 				menu.font_arial.draw(&menu.font_arial,
-					"PSXFunkin Omniplasm Engine V1 - Disc 4",
+					"PSXFunkin Omniplasm Engine V1.1 - Disc 4",
 					16,
 					SCREEN_HEIGHT - 32,
 					FontAlign_Left
@@ -1033,12 +1095,16 @@ void Menu_Tick(void)
 				{StageId_4_6, 0xFF290675, "TRIPLE TROUBLE", 21},
 				{StageId_4_7, 0xFFACDEFF, "UNBEATABLE", 24},
 				{StageId_4_8, 0xFFD02537, "ALL STARS", 23},
-				{StageId_5_1, 0xFFFFCC33, "AETHOS", 25},
-				{StageId_5_2, 0xFFA57D4D, "ROTTEN SMOOTHIE", 26},
-				{StageId_5_3, 0xFF9E3A3A, "TWIDDLEFINGER", 27},
-				{StageId_5_4, 0xFFB90000, "CRIMSON AWAKENING", 28},
-				{StageId_5_5, 0xFF7A0E10, "WELL DONE", 29},
-				{StageId_5_6, 0xFFB0B0B0, "HATE BONER", 30},
+				{StageId_4_9, 0xFFE1E1E1, "TICKING", 31},
+				{StageId_4_10, 0xFF9271FD, "CUBEROOT", 32},
+				{StageId_5_1, 0xFF9271FD, "APPLECORE", 33},
+				{StageId_5_2, 0xFF9271FD, "FRUSTRATION", 32},
+				{StageId_6_1, 0xFFFFCC33, "AETHOS", 25},
+				{StageId_6_2, 0xFFA57D4D, "ROTTEN SMOOTHIE", 26},
+				{StageId_6_3, 0xFF9E3A3A, "TWIDDLEFINGER", 27},
+				{StageId_6_4, 0xFFB90000, "CRIMSON AWAKENING", 28},
+				{StageId_6_5, 0xFF7A0E10, "WELL DONE", 29},
+				{StageId_6_6, 0xFFB0B0B0, "HATE BONER", 30},
 			};
 
 			sprintf(menu.scoredisp, "PERSONAL BEST: %d",(
@@ -1449,11 +1515,11 @@ void Menu_Tick(void)
 			{
 				required_disc = 1;
 			}
-			else if (menu.page_param.stage.id <= StageId_4_8)
-			{
-				required_disc = 2;
-			}
-			else if (menu.page_param.stage.id <= StageId_5_6)
+		else if (menu.page_param.stage.id <= StageId_4_10)
+		{
+			required_disc = 2;
+		}
+			else if (menu.page_param.stage.id <= StageId_5_2)
 			{
 				required_disc = 3;
 			}
@@ -1516,6 +1582,20 @@ void Menu_Tick(void)
 			}
 		}
 		
+		// Each disc build only carries its own songs: if the drive now
+		// holds a different disc than this executable was built for, boot
+		// that disc's program straight into the picked song (carried over
+		// in the RAM handoff) instead of probing chart paths this build
+		// cannot resolve. A failed boot (unreadable disc) falls through
+		// to the cancel path below, back to song select.
+		if (!disc_swap_cancelled && DISC_BUILD_ID != currentDisc)
+		{
+			if (DiscSwap_BootDisc(currentDisc, (int)menu.page_param.stage.id,
+					(int)menu.page_param.stage.diff,
+					menu.page_param.stage.story ? 1 : 0) != 0)
+				disc_swap_cancelled = true;
+		}
+
 		// Check if disc swap was cancelled or user wants to go back
 		if (disc_swap_cancelled || (pad_state.press & PAD_CIRCLE))
 		{
@@ -1526,13 +1606,15 @@ void Menu_Tick(void)
 			//(Fire-and-forget: no WaitPlayXA, so an empty drive can't
 			//hang here; the main loop keeps XA running once readable.)
 			CheckCurrentDisc();
-			if (currentDisc == 1) {
-				Audio_PlayXA_TrackDisc1(XA_GettinFreaky_Disc1, 0x40, 0, true, 0);
-			} else if (currentDisc == 2) {
-				Audio_PlayXA_TrackDisc2(XA_GettinFreaky_Disc2, 0x40, 0, true, 0);
-			} else {
-				Audio_PlayXA_TrackDisc3(XA_GettinFreaky_Disc3, 0x40, 0, true, 0);
-			}
+		if (currentDisc == 1) {
+			Audio_PlayXA_TrackDisc1(XA_GettinFreaky_Disc1, 0x40, 0, true, 0);
+		} else if (currentDisc == 2) {
+			Audio_PlayXA_TrackDisc2(XA_GettinFreaky_Disc2, 0x40, 0, true, 0);
+		} else if (currentDisc == 4) {
+			Audio_PlayXA_TrackDisc4(XA_GettinFreaky_Disc4, 0x40, 0, true, 0);
+		} else {
+			Audio_PlayXA_TrackDisc3(XA_GettinFreaky_Disc3, 0x40, 0, true, 0);
+		}
 			menu.page = menu.next_page = menu.page_param.stage.story ? MenuPage_Story : MenuPage_Freeplay;
 			//Return instantly with a clean transition state: the swap
 			//prompt drew over a cleared screen, so there is nothing to

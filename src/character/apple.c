@@ -263,7 +263,7 @@ void Char_Apple_Tick(Character *character)
 {
 	Char_Apple *this = (Char_Apple*)character;
 	
-	if (stage.stage_id == StageId_5_2)
+	if (stage.stage_id == StageId_6_2)
 	{
 		//Camera stuff
 		if ((stage.flag & STAGE_FLAG_JUST_STEP) && stage.song_step >= 0)
@@ -289,7 +289,7 @@ void Char_Apple_Tick(Character *character)
 	//Secret icon
 	memcpy(this->character.health_i, char_apple_icons, sizeof(char_apple_icons));
 
-	if (stage.stage_id == StageId_5_2)
+	if (stage.stage_id == StageId_6_2)
 	{
 		switch(stage.song_step)
 		{
@@ -334,7 +334,7 @@ void Char_Apple_Tick(Character *character)
 			character->set_anim(character, CharAnim_Idle);
 	}
 	
-	if (stage.stage_id == StageId_5_2 && stage.song_step >= 784)
+	if (stage.stage_id == StageId_6_2 && stage.song_step >= 784)
 	memcpy(this->character.health_i, char_real_icons, sizeof(char_real_icons));
 
 	//Retry screen
@@ -457,6 +457,7 @@ void Char_Apple_SetAnim(Character *character, u8 anim)
 			character->focus_zoom = FIXED_DEC(125,100);
 			break;
 		case PlayerAnim_Dead2:
+			this->arc_dead = IO_FinishAsyncReadFile(&this->file_dead_arc, this->arc_dead);
 			//Unload main.arc
 			Mem_Free(this->arc_main);
 			this->arc_main = this->arc_dead;

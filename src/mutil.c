@@ -44,9 +44,8 @@ s16 MUtil_Sin(u8 x)
 
 s16 MUtil_Smooth(u16 x)
 {
-	while(x > 512)
-		x -= 1;
-	
+	if (x > 512)
+		x = 512;
 	return kill_myself[x];
 }
 

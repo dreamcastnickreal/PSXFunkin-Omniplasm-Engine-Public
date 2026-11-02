@@ -64,6 +64,8 @@ void Gfx_VramMark(s16 x, s16 y, s16 w, s16 h);
 void Gfx_VramUnmark(s16 x, s16 y, s16 w, s16 h);
 void Gfx_VramMarkTim(IO_Data data);
 boolean Gfx_VramFindFree(u16 w, u16 h, s16 *out_x, s16 *out_y);
+u32 Gfx_PrimBytesUsed(void);
+void Gfx_FlushInflateCache(void);
 
 void Gfx_DrawRect(const RECT *rect, u8 r, u8 g, u8 b);
 void Gfx_BlendRect(const RECT *rect, u8 r, u8 g, u8 b, u8 mode);

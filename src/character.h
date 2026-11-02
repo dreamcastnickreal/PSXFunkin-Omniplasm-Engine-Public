@@ -17,6 +17,9 @@
 typedef u8 CharSpec;
 #define CHAR_SPEC_MISSANIM (1 << 0) //Has miss animations
 
+//Animated health icons (hud1.tim src rects per frame: {x, y, w, h})
+#define CHARACTER_HEALTH_ICON_MAX_FRAMES 40
+
 //Per-player VAG sound bank (SPU addresses, 0 = empty slot)
 #define CHARACTER_VAG_MAX    8
 #define CHARACTER_VAG_DEATH0 0 //First death sound
@@ -153,6 +156,12 @@ typedef struct Character
 	CharSpec spec;
 	boolean death_simple; //true = simple Death0/Death1/Death2 scheme (see player.h)
 	u16 health_i[2][4];
+	boolean health_icon_anim; //true = cycle normal/dying icon frames instead of static health_i
+	u8 health_icon_speed;     //animf_count ticks per icon frame (higher = slower, 0 = hold first frame)
+	u8 health_icon_normal_count; //frames in health_icon_normal (0 = fall back to health_i[0])
+	u8 health_icon_dying_count;  //frames in health_icon_dying (0 = fall back to health_i[1])
+	u16 health_icon_normal[CHARACTER_HEALTH_ICON_MAX_FRAMES][4];
+	u16 health_icon_dying[CHARACTER_HEALTH_ICON_MAX_FRAMES][4];
 	u32 health_bar; //hud1.tim
 	fixed_t focus_x, focus_y, focus_zoom;
 
@@ -223,6 +232,10 @@ void Character_TrailSetAlpha(Character *this, fixed_t alpha);
 void Character_TrailSetDiff(Character *this, fixed_t diff);
 void Character_TrailSetActive(Character *this, boolean active);
 void Character_TrailClear(Character *this);
+
+void Character_SetHealthIconAnim(Character *this, boolean anim, u8 speed);
+void Character_SetHealthIconFrames(Character *this, u8 normal_count, const u16 normal[][4], u8 dying_count, const u16 dying[][4]);
+const u16 *Character_GetHealthIcon(Character *this, boolean dying);
 
 void Character_CheckStartSing(Character *this);
 void Character_CheckEndSing(Character *this);

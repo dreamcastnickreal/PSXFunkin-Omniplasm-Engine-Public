@@ -46,6 +46,8 @@ extern FileNode2 *fileList2;
 #define CdlDiskOK 16
 
 int HandleDiscSwap(void);
+//Boot the inserted disc executable (does not return; see disc_swap_common.inc).
+int DiscSwap_BootDisc(int disc, int stage_id, int diff, int story);
 void DiscSwap_SetScreenAssets(Gfx_Tex *back, Gfx_Tex *disc, FontData *title_font, FontData *body_font);
 //Return value of HandleDiscSwap()/CdSwitchDisc() when the user backs out
 #define DISC_SWAP_CANCELLED 1

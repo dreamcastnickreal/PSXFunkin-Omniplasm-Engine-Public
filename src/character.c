@@ -10,6 +10,7 @@
 #include "main.h"
 #include "stage.h"
 #include "audio.h"
+#include "timer.h"
 
 //Forward declarations for the shared ghost/trail atlas block helpers
 static void Character_GhostReleaseAtlases(Character *this, u8 keep_from);
@@ -44,6 +45,10 @@ void Character_Init(Character *this, fixed_t x, fixed_t y)
 	this->y = y;
 	this->opacity = 255;
 	this->death_simple = false;
+	this->health_icon_anim = false;
+	this->health_icon_speed = 4;
+	this->health_icon_normal_count = 0;
+	this->health_icon_dying_count = 0;
 	this->ghosts_storage = NULL;
 	this->vag_sounds[0] = this->vag_sounds[1] = this->vag_sounds[2] = this->vag_sounds[3] = 0;
 	this->vag_sounds[4] = this->vag_sounds[5] = this->vag_sounds[6] = this->vag_sounds[7] = 0;
@@ -72,6 +77,84 @@ boolean Character_LoadVagSound(Character *this, u8 slot, const char *path)
 	this->vag_sounds[slot] = Audio_LoadVAGData(data, file.size);
 	Mem_Free(data);
 	return true;
+}
+
+//Animated health icons (hud1.tim src rects, {x, y, w, h} per frame).
+//Enable with Character_SetHealthIconAnim, supply frames with
+//Character_SetHealthIconFrames. Counts of 0 fall back to the legacy
+//static health_i rows, so existing characters are unaffected.
+void Character_SetHealthIconAnim(Character *this, boolean anim, u8 speed)
+{
+	if (this == NULL)
+		return;
+	this->health_icon_anim = anim;
+	this->health_icon_speed = speed;
+}
+
+void Character_SetHealthIconFrames(Character *this, u8 normal_count, const u16 normal[][4], u8 dying_count, const u16 dying[][4])
+{
+	u8 i;
+	if (this == NULL)
+		return;
+	if (normal_count > CHARACTER_HEALTH_ICON_MAX_FRAMES)
+		normal_count = CHARACTER_HEALTH_ICON_MAX_FRAMES;
+	if (dying_count > CHARACTER_HEALTH_ICON_MAX_FRAMES)
+		dying_count = CHARACTER_HEALTH_ICON_MAX_FRAMES;
+	this->health_icon_normal_count = normal_count;
+	this->health_icon_dying_count = dying_count;
+	for (i = 0; i < normal_count; i++)
+	{
+		this->health_icon_normal[i][0] = normal[i][0];
+		this->health_icon_normal[i][1] = normal[i][1];
+		this->health_icon_normal[i][2] = normal[i][2];
+		this->health_icon_normal[i][3] = normal[i][3];
+	}
+	for (i = 0; i < dying_count; i++)
+	{
+		this->health_icon_dying[i][0] = dying[i][0];
+		this->health_icon_dying[i][1] = dying[i][1];
+		this->health_icon_dying[i][2] = dying[i][2];
+		this->health_icon_dying[i][3] = dying[i][3];
+	}
+	//Mirror frame 0 into the legacy rows so old draw paths keep working
+	if (normal_count > 0)
+	{
+		this->health_i[0][0] = normal[0][0];
+		this->health_i[0][1] = normal[0][1];
+		this->health_i[0][2] = normal[0][2];
+		this->health_i[0][3] = normal[0][3];
+	}
+	if (dying_count > 0)
+	{
+		this->health_i[1][0] = dying[0][0];
+		this->health_i[1][1] = dying[0][1];
+		this->health_i[1][2] = dying[0][2];
+		this->health_i[1][3] = dying[0][3];
+	}
+}
+
+const u16 *Character_GetHealthIcon(Character *this, boolean dying)
+{
+	u8 count;
+	if (this == NULL)
+		return NULL;
+	if (!this->health_icon_anim)
+		return this->health_i[dying ? 1 : 0];
+	if (dying)
+	{
+		count = this->health_icon_dying_count;
+		if (count == 0)
+			return this->health_i[1];
+		if (this->health_icon_speed == 0)
+			return this->health_icon_dying[0];
+		return this->health_icon_dying[(animf_count / this->health_icon_speed) % count];
+	}
+	count = this->health_icon_normal_count;
+	if (count == 0)
+		return this->health_i[0];
+	if (this->health_icon_speed == 0)
+		return this->health_icon_normal[0];
+	return this->health_icon_normal[(animf_count / this->health_icon_speed) % count];
 }
 
 void Character_GhostConfigure(Character *this, boolean enabled, s16 vram_x, s16 vram_y, u8 count)
@@ -407,7 +490,7 @@ static void Character_GhostDrawStored(Character *this)
 		Stage_DrawTexAll(&ghost->tex, &src, &dst,
 			stage.camera.bzoom, stage.camera.angle, 0,
 			ghost->r, ghost->g, ghost->b, opacity,
-			false, false, false);
+			false, false, false, 0, 0);
 
 		if (!stage.paused && ghost->fading)
 		{
@@ -1111,7 +1194,7 @@ static void Character_TrailDrawStored(Character *this)
 		Stage_DrawTexAll(&trail->tex, &src, &dst,
 			stage.camera.bzoom, stage.camera.angle, 0,
 			trail->r, trail->g, trail->b, (u8)opacity,
-			false, false, false);
+			false, false, false, 0, 0);
 	}
 	this->x = old_x;
 	this->y = old_y;
@@ -1421,10 +1504,14 @@ void Character_Draw(Character *this, Gfx_Tex *tex, const CharFrame *cframe)
 	Character_DrawParallax(this, tex, cframe, FIXED_UNIT);
 	/* The PSX ordering table is LIFO, so submitting ghosts after the main
 	 * sprite places them visually behind it. */
-	if (this->ghosts_storage != NULL && this->ghosts.enabled && this->ghosts.trail_mode)
-		Character_TrailDrawAndCapture(this, tex, cframe, 0x80, 0x80, 0x80);
-	else
-		Character_GhostDrawAndCapture(this, tex, cframe, 0x80, 0x80, 0x80);
+	// Optimized: skip ghost system if not enabled to save CPU cycles
+	if (this->ghosts_storage != NULL && this->ghosts.enabled)
+	{
+		if (this->ghosts.trail_mode)
+			Character_TrailDrawAndCapture(this, tex, cframe, 0x80, 0x80, 0x80);
+		else
+			Character_GhostDrawAndCapture(this, tex, cframe, 0x80, 0x80, 0x80);
+	}
 }
 
 void Character_DrawParallaxCol(Character *this, Gfx_Tex *tex, const CharFrame *cframe, fixed_t parallax, u8 r, u8 g, u8 b)
@@ -1441,10 +1528,14 @@ void Character_DrawParallaxCol(Character *this, Gfx_Tex *tex, const CharFrame *c
 void Character_DrawCol(Character *this, Gfx_Tex *tex, const CharFrame *cframe, u8 r, u8 g, u8 b)
 {
 	Character_DrawParallaxCol(this, tex, cframe, FIXED_UNIT, r, g, b);
-	if (this->ghosts_storage != NULL && this->ghosts.enabled && this->ghosts.trail_mode)
-		Character_TrailDrawAndCapture(this, tex, cframe, r, g, b);
-	else
-		Character_GhostDrawAndCapture(this, tex, cframe, r, g, b);
+	// Optimized: skip ghost system if not enabled to save CPU cycles
+	if (this->ghosts_storage != NULL && this->ghosts.enabled)
+	{
+		if (this->ghosts.trail_mode)
+			Character_TrailDrawAndCapture(this, tex, cframe, r, g, b);
+		else
+			Character_GhostDrawAndCapture(this, tex, cframe, r, g, b);
+	}
 }
 
 void Character_DrawFlipped(Character *this, Gfx_Tex *tex, const CharFrame *cframe)

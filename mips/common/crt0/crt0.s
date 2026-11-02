@@ -24,7 +24,7 @@ SOFTWARE.
 
 */
 
-.include "common/hardware/hwregs.inc"
+.include "mips/common/hardware/hwregs.inc"
 
     .section .start, "ax", @progbits
     .set noreorder

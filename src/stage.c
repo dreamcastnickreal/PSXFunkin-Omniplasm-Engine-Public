@@ -12,6 +12,7 @@
 #include "audio.h"
 #include "event.h"
 #include "events.h"
+#include "modchart.h"
 #include "pad.h"
 #include "main.h"
 #include "random.h"
@@ -28,6 +29,8 @@
 #include "disc_build.h"
 
 #include "object/combo.h"
+
+#include <ctype.h>
 #include "object/splash.h"
 
 #include <string.h>
@@ -36,6 +39,7 @@
 #include "disc_swap_disc1.h"
 #include "disc_swap_disc2.h"
 #include "disc_swap_disc3.h"
+#include "disc_swap_disc4.h"
 
 //Stage constants
 //#define STAGE_NOHUD //Disable the HUD
@@ -50,7 +54,7 @@ int opponentNotesEnabled = 1;
 static boolean Stage_ShouldDrawPlayerNotes(void)
 {
     // Rotten middle respects hiding even in 2P
-    if (stage.stage_id == StageId_5_2 && stage.song_step >= 1312 && stage.song_step <= 1824)
+    if (stage.stage_id == StageId_6_2 && stage.song_step >= 1312 && stage.song_step <= 1824)
         return playerNotesEnabled != 0;
     if (stage.prefs.mode == StageMode_2P)
         return true;
@@ -59,7 +63,7 @@ static boolean Stage_ShouldDrawPlayerNotes(void)
 
 static boolean Stage_ShouldDrawOpponentNotes(void)
 {
-    if (stage.stage_id == StageId_5_2 && stage.song_step >= 1312 && stage.song_step <= 1824)
+    if (stage.stage_id == StageId_6_2 && stage.song_step >= 1312 && stage.song_step <= 1824)
         return opponentNotesEnabled != 0;
     if (stage.prefs.mode == StageMode_2P)
         return true;
@@ -83,40 +87,133 @@ int bgx = 256;
 static u32 Sounds[7];
 
 #define STAGE_DEF_FIRST StageId_1_1
-#define STAGE_DEF_COUNT 24
+#define STAGE_DEF_COUNT StageId_Temp
+// Per-disc content: DISCx_ONLY comes from Makefile -DDISCx_ONLY.
+// Core characters/stages are always kept; disc-specific ones are guarded
+// so SMALL_BUILD per-disc filtering actually drops code (gc-sections can
+// only discard constructors unreferenced by these tables).
+// Core characters/stages that exist on every disc
 #include "character/bf.h"
-#include "character/3dbf.h"
-#include "character/apple.h"
 #include "character/dad.h"
-#include "character/exep3.h"
-#include "character/ultram.h"
 #include "character/gf.h"
-#include "character/jerry.h"
-#include "character/logan.h"
-#include "character/monster.h"
-#include "character/orange.h"
-#include "character/pico.h"
-#include "character/spook.h"
+
+#include "stage/week1.h"
 #include "stage/dummy.h"
 #include "stage/bvoid.h"
-#include "stage/week1.h"
+
+// Disc-specific character/stage includes
+#if defined(DISC1_ONLY) || !defined(DISC2_ONLY) && !defined(DISC3_ONLY) && !defined(DISC4_ONLY)
+// Disc 1 exclusives
+#include "character/spook.h"
+#include "character/monster.h"
+#include "character/pico.h"
+
 #include "stage/week2.h"
 #include "stage/week3.h"
+#endif
+
+#if defined(DISC2_ONLY) || !defined(DISC1_ONLY) && !defined(DISC3_ONLY) && !defined(DISC4_ONLY)
+// Disc 2 exclusives
+#include "character/3dbf.h"
+#include "character/gabf.h"
+#include "character/exep3.h"
+#include "character/ultram.h"
+#include "character/ticking.h"
+
 #include "stage/trio.h"
-#include "stage/stars_act1.h"
+#endif
+
+#if defined(DISC3_ONLY) || !defined(DISC1_ONLY) && !defined(DISC2_ONLY) && !defined(DISC4_ONLY)
+// Disc 3 exclusives
+#include "character/gabf.h"
+#endif
+
+#if defined(DISC4_ONLY) || !defined(DISC1_ONLY) && !defined(DISC2_ONLY) && !defined(DISC3_ONLY)
+// Disc 4 exclusives
+#include "character/apple.h"
+#include "character/marvin.h"
+#include "character/orange.h"
+#include "character/jerry.h"
+#include "character/logan.h"
+
 #include "stage/kitchen.h"
+#endif
+
+#undef STAGE_DEF_FIRST
+#undef STAGE_DEF_COUNT
+// Per-disc stage table sizes: each DISCx_ONLY build contains only its own
+// songs, so the array is sized to that disc (universal keeps everything).
+#if defined(DISC1_ONLY)
+#define STAGE_DEF_FIRST StageId_1_1
+#define STAGE_DEF_BASE StageId_1_1
+#define STAGE_DEF_COUNT 10
+#elif defined(DISC2_ONLY)
+#define STAGE_DEF_FIRST StageId_4_1
+#define STAGE_DEF_BASE StageId_4_1
+#define STAGE_DEF_COUNT 10
+#elif defined(DISC3_ONLY)
+#define STAGE_DEF_FIRST StageId_5_1
+#define STAGE_DEF_BASE StageId_5_1
+#define STAGE_DEF_COUNT 2
+#elif defined(DISC4_ONLY)
+#define STAGE_DEF_FIRST StageId_6_1
+#define STAGE_DEF_BASE StageId_6_1
+#define STAGE_DEF_COUNT 6
+#else
+#define STAGE_DEF_FIRST StageId_1_1
+#define STAGE_DEF_BASE StageId_1_1
+#define STAGE_DEF_COUNT StageId_Temp
+#endif
 
 static const StageDef stage_defs[STAGE_DEF_COUNT] = {
+
+	#if defined(DISC1_ONLY) || (!defined(DISC2_ONLY) && !defined(DISC3_ONLY) && !defined(DISC4_ONLY))
 	#include "stagedef_disc1.h"
+	#endif
+
+	#if defined(DISC2_ONLY) || (!defined(DISC1_ONLY) && !defined(DISC3_ONLY) && !defined(DISC4_ONLY))
 	#include "stagedef_disc2.h"
+	#endif
+
+	#if defined(DISC3_ONLY) || (!defined(DISC1_ONLY) && !defined(DISC2_ONLY) && !defined(DISC4_ONLY))
 	#include "stagedef_disc3.h"
+	#endif
+
+	#if defined(DISC4_ONLY) || (!defined(DISC1_ONLY) && !defined(DISC2_ONLY) && !defined(DISC3_ONLY))
+	#include "stagedef_disc4.h"
+	#endif
 };
 
 static const StageDef *Stage_GetDef(StageId id)
 {
-	if (id < STAGE_DEF_FIRST || id >= STAGE_DEF_FIRST + STAGE_DEF_COUNT)
+	/* Per-disc builds only contain their own songs, so translate the
+	 * universal StageId into a table index. Out-of-disc requests (e.g. a
+	 * stale freeplay cursor after a cancelled swap) fall back to entry 0
+	 * instead of reading past the array (which used to return a
+	 * zero-filled def with song_name == NULL, so no chart/modchart/XA
+	 * could ever load on discs 2-4). */
+#if defined(DISC1_ONLY)
+	if (id < StageId_1_1 || id > StageId_3_3)
 		return &stage_defs[0];
-	return &stage_defs[id - STAGE_DEF_FIRST];
+	return &stage_defs[id - StageId_1_1];
+#elif defined(DISC2_ONLY)
+	if (id < StageId_4_1 || id > StageId_4_10)
+		return &stage_defs[0];
+	return &stage_defs[id - StageId_4_1];
+#elif defined(DISC3_ONLY)
+	if (id < StageId_5_1 || id > StageId_5_2)
+		return &stage_defs[0];
+	return &stage_defs[id - StageId_5_1];
+#elif defined(DISC4_ONLY)
+	if (id < StageId_6_1 || id > StageId_6_6)
+		return &stage_defs[0];
+	return &stage_defs[id - StageId_6_1];
+#else
+	/* Universal table is ordered exactly like StageId. */
+	if (id < StageId_1_1 || id >= StageId_Temp)
+		return &stage_defs[0];
+	return &stage_defs[id];
+#endif
 }
 
 // --- Character mapping (string name -> constructor) ---
@@ -130,23 +227,46 @@ typedef struct { const char *name; CharCtor ctor; } CharMapEntry;
 
 static const CharMapEntry char_map[] =
 {
+	// Core characters available on every disc
 	{"bf",        Char_BF_New},
 	{"boyfriend", Char_BF_New},
-	{"3dbf",      Char_3DBF_New},
-	{"threedebf", Char_3DBF_New},
 	{"dad",       Char_Dad_New},
+	{"gf",        Char_GF_New},
+	{"girlfriend",Char_GF_New},
+	
+	// Disc-specific characters (conditionally included)
+	#if defined(DISC1_ONLY) || !defined(DISC2_ONLY) && !defined(DISC3_ONLY) && !defined(DISC4_ONLY)
+	// Disc 1 exclusives
 	{"spook",     Char_Spook_New},
 	{"monster",   Char_Monster_New},
 	{"pico",      Char_Pico_New},
+	#endif
+	
+	#if defined(DISC2_ONLY) || !defined(DISC1_ONLY) && !defined(DISC3_ONLY) && !defined(DISC4_ONLY)
+	// Disc 2 exclusives
+	{"3dbf",      Char_3DBF_New},
+	{"threedebf", Char_3DBF_New},
+	{"gabf",      Char_GABF_New},
+	{"ticking",   Char_Ticking_New},
 	{"exep3",     Char_ExeP3_New},
-	{"jerry",     Char_Jerry_New},
-	{"logan",     Char_Logan_New},
-	{"apple",     Char_Apple_New},
-	{"orange",    Char_Orange_New},
 	{"ultram",    Char_UltraM_New},
 	{"ultra",     Char_UltraM_New},
-	{"gf",        Char_GF_New},
-	{"girlfriend",Char_GF_New},
+	#endif
+	
+	#if defined(DISC3_ONLY) || !defined(DISC1_ONLY) && !defined(DISC2_ONLY) && !defined(DISC4_ONLY)
+	// Disc 2 exclusives
+	{"gabf",      Char_GABF_New},
+	#endif
+	
+	#if defined(DISC4_ONLY) || !defined(DISC1_ONLY) && !defined(DISC2_ONLY) && !defined(DISC3_ONLY)
+	// Disc 4 exclusives
+	{"apple",     Char_Apple_New},
+	{"marvin",     Char_Marvin_New},
+	{"orange",    Char_Orange_New},
+	{"jerry",     Char_Jerry_New},
+	{"logan",     Char_Logan_New},
+	#endif
+	
 	{NULL, NULL}
 };
 
@@ -202,13 +322,23 @@ typedef struct { const char *name; BackCtor ctor; } BackMapEntry;
 
 static const BackMapEntry back_map[] =
 {
+	#if defined(DISC1_ONLY) || defined(DISC4_ONLY) || (!defined(DISC2_ONLY) && !defined(DISC3_ONLY))
 	{"week1",    Back_Week1_New},
-	{"week2",    Back_Week2_New},
-	{"week3",    Back_Week3_New},
+	#endif
 	{"dummy",    Back_Dummy_New},
 	{"bvoid",    Back_BVoid_New},
+	#if defined(DISC1_ONLY) || !defined(DISC2_ONLY) && !defined(DISC3_ONLY) && !defined(DISC4_ONLY)
+	{"week2",    Back_Week2_New},
+	{"week3",    Back_Week3_New},
+	#endif
+	#if defined(DISC2_ONLY) || !defined(DISC1_ONLY) && !defined(DISC3_ONLY) && !defined(DISC4_ONLY)
+	// Disc 2 exclusives (stars unused: all disc-2 songs use Dummy/Trio)
 	{"trio",     Back_Trio_New},
+	#endif
+	#if defined(DISC4_ONLY) || !defined(DISC1_ONLY) && !defined(DISC2_ONLY) && !defined(DISC3_ONLY)
+	// Disc 4 exclusives
 	{"kitchen",  Back_Kitchen_New},
+	#endif
 	{NULL, NULL}
 };
 
@@ -228,6 +358,7 @@ StageBack* StageBackMap_GetByName(const char *name)
 // --- Hot-swap character (single-character swap without changing stage) ---
 
 static void Stage_FocusCharacter(Character *ch); // forward declaration
+static Character *Stage_GetSectionFocusCharacter(void);
 
 void Stage_HotSwapCharacter(u8 slot, Character *new_char)
 {
@@ -280,24 +411,9 @@ void Stage_HotSwapCharacter(u8 slot, Character *new_char)
 	if (stage.player_state[1].character == NULL)
 		stage.player_state[1].character = stage.opponent;
 
-	// Recalculate camera target
+	// Recalculate camera target, including GF camera focus.
 	if (stage.cur_section != NULL)
-	{
-		if (stage.cur_section->flag & SECTION_FLAG_OPPFOCUS)
-		{
-			if (stage.opponent != NULL)
-				Stage_FocusCharacter(stage.opponent);
-			else if (stage.player != NULL)
-				Stage_FocusCharacter(stage.player);
-		}
-		else
-		{
-			if (stage.player != NULL)
-				Stage_FocusCharacter(stage.player);
-			else if (stage.opponent != NULL)
-				Stage_FocusCharacter(stage.opponent);
-		}
-	}
+		Stage_FocusCharacter(Stage_GetSectionFocusCharacter());
 
 	// Suppress false misses for a few frames after the swap
 	stage.swap_grace_frames = 6;
@@ -326,20 +442,29 @@ static int Stage_NoteTargetY(u8 note_index)
 
 static int Stage_NoteVisualX(u8 note_index)
 {
-	return stage.note.visual_ready ? stage.note.visual_x[note_index] : Stage_NoteTargetX(note_index);
+	if (stage.note.visual_ready)
+		return stage.note.visual_x[note_index];
+	//funkinmodchartpak: baked strum motion (moves scrolling arrows too,
+	//because arrows are drawn relative to their strum). Zero when inactive.
+	// Modchart offsets are in pixels; base is in fixed_t. Convert pixels -> fixed_t.
+	return Stage_NoteTargetX(note_index) + (Modchart_GetX(note_index) << FIXED_SHIFT);
 }
 
 static int Stage_NoteVisualY(u8 note_index)
 {
-	return stage.note.visual_ready ? stage.note.visual_y[note_index] : Stage_NoteTargetY(note_index);
+	if (stage.note.visual_ready)
+		return stage.note.visual_y[note_index];
+	// Modchart offsets are in pixels; base is in fixed_t. Convert pixels -> fixed_t.
+	return Stage_NoteTargetY(note_index) + (Modchart_GetY(note_index) << FIXED_SHIFT);
 }
 
 static void Stage_SnapNoteVisualOffsets(void)
 {
 	for (u8 i = 0; i < Stage_NoteCount(); i++)
 	{
-		stage.note.visual_x[i] = Stage_NoteTargetX(i);
-		stage.note.visual_y[i] = Stage_NoteTargetY(i);
+		// Include modchart offsets in the cached positions
+		stage.note.visual_x[i] = Stage_NoteTargetX(i) + (Modchart_GetX(i) << FIXED_SHIFT);
+		stage.note.visual_y[i] = Stage_NoteTargetY(i) + (Modchart_GetY(i) << FIXED_SHIFT);
 	}
 
 	stage.note.visual_ready = true;
@@ -399,6 +524,17 @@ static void Stage_UpdateNoteVisualOffsets(void)
 		Stage_SnapNoteVisualOffsets();
 		return;
 	}
+
+	// When modchart is active, update the cached positions every frame
+	// to reflect the current modchart transformations
+	if (Modchart_IsActive())
+	{
+		for (u8 i = 0; i < Stage_NoteCount(); i++)
+		{
+			stage.note.visual_x[i] = Stage_NoteTargetX(i) + (Modchart_GetX(i) << FIXED_SHIFT);
+			stage.note.visual_y[i] = Stage_NoteTargetY(i) + (Modchart_GetY(i) << FIXED_SHIFT);
+		}
+	}
 }
 
 //Stage states
@@ -434,17 +570,17 @@ static u32 Stage_GetNoteType(Note* note)
 {
 	u32 note_xor = 0;
 	u32 note_type = note->type;
-	
+
 	static u32 note_types[] = {NOTE_FLAG_SUSTAIN, NOTE_FLAG_SUSTAIN_END, NOTE_FLAG_ALT_ANIM, NOTE_FLAG_MINE, NOTE_FLAG_DANGER, NOTE_FLAG_STATIC, NOTE_FLAG_PHANTOM, NOTE_FLAG_POLICE, NOTE_FLAG_MAGIC, NOTE_FLAG_HIT, NOTE_FLAG_SLAM, NOTE_FLAG_HALF, NOTE_FLAG_ASBUD, NOTE_FLAG_YOSHI, NOTE_FLAG_GFSING, NOTE_FLAG_GFDUO, NOTE_FLAG_NOANIM};
-	
+
 	for (u32 i = 0; i < COUNT_OF(note_types); i++)
 	{
 		if (note_type & note_types[i])
 			note_xor |= note_types[i];
 	}
-	
+
 	note_type ^= note_xor;
-	
+
 	return note_type;
 }
 
@@ -517,6 +653,21 @@ static void Stage_FocusCharacter(Character *ch)
 	}
 }
 
+static Character *Stage_GetSectionFocusCharacter(void)
+{
+	if (stage.cur_section != NULL && (stage.cur_section->flag & SECTION_FLAG_GFFOCUS))
+		return stage.gf != NULL ? stage.gf : stage.player;
+	if (stage.cur_section != NULL && (stage.cur_section->flag & SECTION_FLAG_P1FOCUS))
+		return stage.player != NULL ? stage.player : stage.opponent;
+	if (stage.cur_section != NULL && (stage.cur_section->flag & SECTION_FLAG_P2FOCUS))
+		return stage.player2 != NULL ? stage.player2 : stage.player;
+	if (stage.cur_section != NULL && (stage.cur_section->flag & SECTION_FLAG_OPP2FOCUS))
+		return stage.opponent2 != NULL ? stage.opponent2 : stage.opponent;
+	if (stage.cur_section != NULL && (stage.cur_section->flag & SECTION_FLAG_OPPFOCUS))
+		return stage.opponent != NULL ? stage.opponent : stage.player;
+	return stage.player != NULL ? stage.player : stage.opponent;
+}
+
 static void Stage_ScrollCamera(void)
 {
 	if (stage.prefs.debug)
@@ -549,7 +700,7 @@ static void Stage_ScrollCamera(void)
 		stage.camera.angle = lerp(stage.camera.angle, stage.camera.ta << FIXED_SHIFT, stage.camera.speed);
 		stage.camera.hudangle = lerp(stage.camera.hudangle, stage.camera.hudta << FIXED_SHIFT, stage.camera.speed);
 	}
-	
+
 	//Update other camera stuff
 	stage.camera.bzoom = FIXED_MUL(stage.camera.zoom, stage.bump);
 }
@@ -608,16 +759,16 @@ static void Stage_ChangeBPM(u16 bpm, u64 step)
 {
 	//Update last BPM
 	stage.last_bpm = bpm;
-	
+
 	//Update timing base
 	if (stage.step_crochet)
 		stage.time_base += FIXED_DIV(((fixed_t)step - (fixed_t)stage.step_base) << FIXED_SHIFT, stage.step_crochet);
 	stage.step_base = step;
-	
+
 	//Get new crochet and times
 	stage.step_crochet = ((fixed_t)bpm << FIXED_SHIFT) * 8 / 240; //15/12/24
 	stage.step_time = FIXED_DIV(FIXED_DEC(12,1), stage.step_crochet);
-	
+
 	//Get new crochet based values
 	stage.early_safe = stage.late_safe = stage.step_crochet / 6; //10 frames
 	stage.late_sus_safe = stage.late_safe;
@@ -646,7 +797,7 @@ typedef struct
 	fixed_t length;  //Seconds
 	u64 start_step;  //Sub-steps
 	u64 length_step; //Sub-steps
-	
+
 	fixed_t size; //Note height
 } SectionScroll;
 
@@ -654,14 +805,14 @@ static void Stage_GetSectionScroll(SectionScroll *scroll, Section *section)
 {
 	//Get BPM
 	u16 bpm = section->flag & SECTION_FLAG_BPM_MASK;
-	
+
 	//Get section step info
 	scroll->start_step = Stage_GetSectionStart(section);
 	scroll->length_step = section->end - scroll->start_step;
-	
+
 	//Get section time length
 	scroll->length = (scroll->length_step * FIXED_DEC(15,1) / 12) * 24 / bpm;
-	
+
 	//Get note height
 	scroll->size = FIXED_MUL(stage.speed, scroll->length * (12 * 150) / scroll->length_step) + FIXED_UNIT;
 }
@@ -698,7 +849,7 @@ static u8 Stage_HitNote(PlayerState *this, u8 type, fixed_t offset)
 	//Get hit type
 	if (offset < 0)
 		offset = -offset;
-	
+
 	u8 hit_type;
 	if (offset > stage.late_safe * 9 / 11)
 		hit_type = HitType_Shit;
@@ -708,10 +859,10 @@ static u8 Stage_HitNote(PlayerState *this, u8 type, fixed_t offset)
 		hit_type = HitType_Good;
 	else
 		hit_type = HitType_Sick;
-	
+
 	//Increment combo and score
 	this->combo++;
-	
+
 	static const s32 score_inc[] = {
 		35, //SICK
 		20, //GOOD
@@ -731,11 +882,11 @@ static u8 Stage_HitNote(PlayerState *this, u8 type, fixed_t offset)
 	this->last_hit_type = hit_type;
 	this->last_hit_lane = type % stage.keys;
 	this->last_hit_timer = FIXED_DEC(12, 60);
-	
+
 	//Restore vocals and health
 	Stage_StartVocal();
 		this->health += 230;
-	
+
 	//Create combo object telling of our combo
 	if (this->character != NULL)
 	{
@@ -748,7 +899,7 @@ static u8 Stage_HitNote(PlayerState *this, u8 type, fixed_t offset)
 		if (combo != NULL)
 			ObjectList_Add(&stage.objlist_fg, (Object*)combo);
 	}
-	
+
 	//Create note splashes if SICK
 	if (hit_type == HitType_Sick)
 	{
@@ -773,7 +924,7 @@ static u8 Stage_HitNote(PlayerState *this, u8 type, fixed_t offset)
 					case 9: flip_cols = note_x9k_flipped; break;
 					default: flip_cols = note_x4k_flipped; break;
 				}
-				splash_x = flip_cols[type] + stage.noteshakex;
+				splash_x = flip_cols[type] + (stage.noteshakex >> FIXED_SHIFT);
 				if (!this->hud)
 					splash_x += universal_back_x;
 			}
@@ -781,7 +932,7 @@ static u8 Stage_HitNote(PlayerState *this, u8 type, fixed_t offset)
 					//Same base position as the strum (note-x), plus screen
 					//shake so bursts track shaking receptors exactly
 					splash_x,
-					Stage_NoteVisualY(type) * (stage.prefs.downscroll ? -1 : 1) + stage.noteshakey,
+					(Stage_NoteVisualY(type) * (stage.prefs.downscroll ? -1 : 1)) + stage.noteshakey,
 					type % stage.keys,
 					splash_background
 				);
@@ -796,7 +947,7 @@ static u8 Stage_HitNote(PlayerState *this, u8 type, fixed_t offset)
 			}
 		}
 	}
-	
+
 	return hit_type;
 }
 
@@ -816,7 +967,7 @@ static void Stage_MissNote(PlayerState *this)
 		if (stage.gf != NULL && this->combo > 5)
 			stage.gf->set_anim(stage.gf, CharAnim_DownAlt); //Cry if we lost a large combo
 		this->combo = 0;
-		
+
 		//Create combo object telling of our lost combo
 		if (this->character != NULL)
 		{
@@ -882,6 +1033,10 @@ static void Stage_NoteCheck(PlayerState *this, u8 type)
 	Note *notes_end = Stage_GetNotesEnd();
 	for (Note *note = stage.cur_note; note < notes_end; note++)
 	{
+		if (note->type & NOTE_FLAG_ALTCHART)
+			continue;
+		u32 note_type = Stage_GetNoteType(note);
+
 		if (!(note->type & (NOTE_FLAG_MINE | NOTE_FLAG_DANGER | NOTE_FLAG_STATIC | NOTE_FLAG_PHANTOM | NOTE_FLAG_POLICE | NOTE_FLAG_MAGIC)))
 		{
 			//Check if note can be hit
@@ -890,9 +1045,9 @@ static void Stage_NoteCheck(PlayerState *this, u8 type)
 				break;
 			if (note_fp + stage.late_safe < stage.note_scroll)
 				continue;
-			if ((note->type & NOTE_FLAG_HIT) || (Stage_GetNoteType(note) % stage.max_keys) != type || (note->type & NOTE_FLAG_SUSTAIN))
+			if ((note->type & NOTE_FLAG_HIT) || (note_type % stage.max_keys) != type || (note->type & NOTE_FLAG_SUSTAIN))
 				continue;
-			
+
 			//Hit the note
 			note->type |= NOTE_FLAG_HIT;
 
@@ -911,16 +1066,16 @@ static void Stage_NoteCheck(PlayerState *this, u8 type)
 				break;
 			if (note_fp + (stage.late_safe * 2 / 5) < stage.note_scroll)
 				continue;
-			if ((note->type & NOTE_FLAG_HIT) || (Stage_GetNoteType(note) % stage.max_keys) != type || (note->type & NOTE_FLAG_SUSTAIN))
+			if ((note->type & NOTE_FLAG_HIT) || (note_type % stage.max_keys) != type || (note->type & NOTE_FLAG_SUSTAIN))
 				continue;
-			
+
 			//Hit the danger (beneficial: sing, don't play a miss animation)
 			note->type |= NOTE_FLAG_HIT;
 				this->health += 230;
 
 			Stage_CheckAnimations(this, note_anims[type % stage.keys][(note->type & NOTE_FLAG_ALT_ANIM) != 0]);
 			this->arrow_hitan[type % stage.keys] = -1;
-			
+
 			return;
 		}
 		else if (note->type & (NOTE_FLAG_STATIC))
@@ -931,16 +1086,16 @@ static void Stage_NoteCheck(PlayerState *this, u8 type)
 				break;
 			if (note_fp + (stage.late_safe * 2 / 5) < stage.note_scroll)
 				continue;
-			if ((note->type & NOTE_FLAG_HIT) || (Stage_GetNoteType(note) % stage.max_keys) != type || (note->type & NOTE_FLAG_SUSTAIN))
+			if ((note->type & NOTE_FLAG_HIT) || (note_type % stage.max_keys) != type || (note->type & NOTE_FLAG_SUSTAIN))
 				continue;
-			
+
 			//Hit the static (harmless: sing, don't play a miss animation)
 			note->type |= NOTE_FLAG_HIT;
 				this->health += 230;
 
 			Stage_CheckAnimations(this, note_anims[type % stage.keys][(note->type & NOTE_FLAG_ALT_ANIM) != 0]);
 			this->arrow_hitan[type % stage.keys] = -1;
-			
+
 			return;
 		}
 		else if (note->type & (NOTE_FLAG_PHANTOM))
@@ -951,17 +1106,17 @@ static void Stage_NoteCheck(PlayerState *this, u8 type)
 				break;
 			if (note_fp + (stage.late_safe * 2 / 5) < stage.note_scroll)
 				continue;
-			if ((note->type & NOTE_FLAG_HIT) || (Stage_GetNoteType(note) % stage.max_keys) != type || (note->type & NOTE_FLAG_SUSTAIN))
+			if ((note->type & NOTE_FLAG_HIT) || (note_type % stage.max_keys) != type || (note->type & NOTE_FLAG_SUSTAIN))
 				continue;
-			
+
 			//Hit the mine
 			note->type |= NOTE_FLAG_HIT;
-	
+
 			drain += 400;
 
 			Stage_CheckMissAnimation(this, type);
 			this->arrow_hitan[type % stage.keys] = -1;
-			
+
 			return;
 		}
 		else if (note->type & (NOTE_FLAG_POLICE))
@@ -972,17 +1127,17 @@ static void Stage_NoteCheck(PlayerState *this, u8 type)
 				break;
 			if (note_fp + (stage.late_safe * 2 / 5) < stage.note_scroll)
 				continue;
-			if ((note->type & NOTE_FLAG_HIT) || (Stage_GetNoteType(note) % stage.max_keys) != type || (note->type & NOTE_FLAG_SUSTAIN))
+			if ((note->type & NOTE_FLAG_HIT) || (note_type % stage.max_keys) != type || (note->type & NOTE_FLAG_SUSTAIN))
 				continue;
-			
+
 			//Hit the mine
 			note->type |= NOTE_FLAG_HIT;
-	
+
 			this->health -= 2000;
 
 			Stage_CheckMissAnimation(this, type);
 			this->arrow_hitan[type % stage.keys] = -1;
-			
+
 			return;
 		}
 		else if (note->type & (NOTE_FLAG_MAGIC))
@@ -993,18 +1148,18 @@ static void Stage_NoteCheck(PlayerState *this, u8 type)
 				break;
 			if (note_fp + (stage.late_safe * 2 / 5) < stage.note_scroll)
 				continue;
-			if ((note->type & NOTE_FLAG_HIT) || (Stage_GetNoteType(note) % stage.max_keys) != type || (note->type & NOTE_FLAG_SUSTAIN))
+			if ((note->type & NOTE_FLAG_HIT) || (note_type % stage.max_keys) != type || (note->type & NOTE_FLAG_SUSTAIN))
 				continue;
-			
+
 			//Hit the mine
 			note->type |= NOTE_FLAG_HIT;
-	
+
 			stage.camera.ta += RandomRange(45, 270);
 			stage.camera.hudta += RandomRange(45, 270);
 
 			Stage_CheckMissAnimation(this, type);
 			this->arrow_hitan[type % stage.keys] = -1;
-			
+
 			return;
 		}
 		else
@@ -1015,24 +1170,24 @@ static void Stage_NoteCheck(PlayerState *this, u8 type)
 				break;
 			if (note_fp + (stage.late_safe * 2 / 5) < stage.note_scroll)
 				continue;
-			if ((note->type & NOTE_FLAG_HIT) || (Stage_GetNoteType(note) % stage.max_keys) != type || (note->type & NOTE_FLAG_SUSTAIN))
+			if ((note->type & NOTE_FLAG_HIT) || (note_type % stage.max_keys) != type || (note->type & NOTE_FLAG_SUSTAIN))
 				continue;
-			
+
 			//Hit the mine
 			note->type |= NOTE_FLAG_HIT;
-	
+
 			this->health -= 2000;
 
 			Stage_CheckMissAnimation(this, type);
 			this->arrow_hitan[type % stage.keys] = -1;
-			
+
 			return;
 		}
 	}
-	
+
 	//Missed a note
 	this->arrow_hitan[type % stage.keys] = -1;
-	
+
 	// Suppress miss registration briefly after swap
 	if (stage.swap_grace_frames == 0)
 	{
@@ -1053,15 +1208,18 @@ static void Stage_SustainCheck(PlayerState *this, u8 type)
 	Note *notes_end = Stage_GetNotesEnd();
 	for (Note *note = stage.cur_note; note < notes_end; note++)
 	{
+		if (note->type & NOTE_FLAG_ALTCHART)
+			continue;
+		u32 note_type = Stage_GetNoteType(note);
 		//Check if note can be hit
 		fixed_t note_fp = (fixed_t)note->pos << FIXED_SHIFT;
 		if (note_fp - stage.early_sus_safe > stage.note_scroll)
 			break;
 		if (note_fp + stage.late_sus_safe < stage.note_scroll)
 			continue;
-		if ((note->type & NOTE_FLAG_HIT) || (Stage_GetNoteType(note) % stage.max_keys) != type || !(note->type & NOTE_FLAG_SUSTAIN))
+		if ((note->type & NOTE_FLAG_HIT) || (note_type % stage.max_keys) != type || !(note->type & NOTE_FLAG_SUSTAIN))
 			continue;
-		
+
 		// Hit sustain only if not in grace, otherwise allow without penalty animations
 		note->type |= NOTE_FLAG_HIT;
 		if (stage.swap_grace_frames == 0)
@@ -1073,7 +1231,7 @@ static void Stage_SustainCheck(PlayerState *this, u8 type)
 		if (!stage.movie_is_playing)
 			this->health += 230;
 		this->arrow_hitan[type % stage.keys] = stage.step_time;
-			
+
 	}
 }
 
@@ -1082,7 +1240,7 @@ static void CheckNewScore()
 	if (stage.prefs.mode != StageMode_2P && !stage.prefs.botplay)
 	{
 		 if (stage.player_state[0].score >= stage.prefs.savescore[stage.stage_id][stage.stage_diff])
-			stage.prefs.savescore[stage.stage_id][stage.stage_diff] = stage.player_state[0].score;			
+			stage.prefs.savescore[stage.stage_id][stage.stage_diff] = stage.player_state[0].score;
 	}
 }
 
@@ -1095,17 +1253,31 @@ static void Stage_ProcessPlayer(PlayerState *this, Pad *pad, boolean playing)
 		if (playing)
 		{
 			u8 is_opponent = (this->character != NULL && this->character == stage.opponent) ? stage.keys : 0;
-			
+
 			this->pad_held = pad->held;
 			if (this->character != NULL)
 				this->character->pad_held = pad->held;
 			this->pad_press = pad->press;
-			
+
+			//Advance cur_note past notes that are past their late-safe
+			//window so all per-key checks below start from a later
+			//position and scan fewer already-dead notes each frame.
+			{
+				Note *notes_end = Stage_GetNotesEnd();
+				while (stage.cur_note < notes_end && stage.cur_note->pos != CHART_POS_END)
+				{
+					fixed_t note_fp = (fixed_t)stage.cur_note->pos << FIXED_SHIFT;
+					if (note_fp + stage.late_safe >= stage.note_scroll)
+						break;
+					stage.cur_note++;
+				}
+			}
+
 			for (int i = 0; i < stage.keys; i++)
 			{
 				if (this->pad_held & note_key[i])
 					Stage_SustainCheck(this, i + is_opponent);
-				
+
 				if (this->pad_press & note_key[i])
 					Stage_NoteCheck(this, i + is_opponent);
 			}
@@ -1118,27 +1290,29 @@ static void Stage_ProcessPlayer(PlayerState *this, Pad *pad, boolean playing)
 			this->pad_press = 0;
 		}
 	}
-	
+
 	if (stage.prefs.botplay) {
 		//Do perfect note checks
 		if (playing)
 		{
 			u8 is_opponent = (this->character != NULL && this->character == stage.opponent);
 			u8 i = (is_opponent) ? stage.keys : 0;
-	
+
 			u8 hit[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
 			for (Note *note = stage.cur_note; note < notes_end; note++)
 			{
+				if (note->type & NOTE_FLAG_ALTCHART)
+					continue;
 				//Check if note can be hit
 				fixed_t note_fp = (fixed_t)note->pos << FIXED_SHIFT;
 				if (note_fp - stage.early_safe - FIXED_DEC(12,1) > stage.note_scroll)
 					break;
 				if (note_fp + stage.late_safe < stage.note_scroll)
 					continue;
-			
+
 				if ((note->type & NOTE_FLAG_MINE) || (note->type & NOTE_FLAG_PHANTOM) || (note->type & NOTE_FLAG_POLICE) || (note->type & NOTE_FLAG_MAGIC) || (stage.prefs.mode != StageMode_Swap && note->is_opponent != is_opponent) || (stage.prefs.mode == StageMode_Swap && note->is_opponent == is_opponent))
 					continue;
-				
+
 				//Handle note hit
 				if (!(note->type & NOTE_FLAG_SUSTAIN))
 				{
@@ -1156,11 +1330,11 @@ static void Stage_ProcessPlayer(PlayerState *this, Pad *pad, boolean playing)
 					hit[Stage_GetNoteType(note) % stage.keys] |= 8;
 				}
 			}
-			
+
 			//Handle input
 			this->pad_held = 0;
 			this->pad_press = 0;
-			
+
 			for (u8 j = 0; j < 9; j++)
 			{
 				if (hit[j] & 5)
@@ -1194,17 +1368,17 @@ void Stage_DrawRect(const RECT_FIXED *dst, fixed_t zoom, u8 cr, u8 cg, u8 cb)
     fixed_t yz = dst->y;
     fixed_t wz = dst->w;
     fixed_t hz = dst->h;
-    
+
     fixed_t l = (SCREEN_WIDTH2  * FIXED_UNIT) + FIXED_MUL(xz, zoom);// + FIXED_DEC(1,2);
     fixed_t t = (SCREEN_HEIGHT2 * FIXED_UNIT) + FIXED_MUL(yz, zoom);// + FIXED_DEC(1,2);
     fixed_t r = l + FIXED_MUL(wz, zoom);
     fixed_t b = t + FIXED_MUL(hz, zoom);
-    
+
     l /= FIXED_UNIT;
     t /= FIXED_UNIT;
     r /= FIXED_UNIT;
     b /= FIXED_UNIT;
-    
+
     RECT sdst = {
         l,
         t,
@@ -1220,17 +1394,17 @@ void Stage_BlendRect(const RECT_FIXED *dst, fixed_t zoom, u8 cr, u8 cg, u8 cb, i
     fixed_t yz = dst->y;
     fixed_t wz = dst->w;
     fixed_t hz = dst->h;
-    
+
     fixed_t l = (SCREEN_WIDTH2  * FIXED_UNIT) + FIXED_MUL(xz, zoom);// + FIXED_DEC(1,2);
     fixed_t t = (SCREEN_HEIGHT2 * FIXED_UNIT) + FIXED_MUL(yz, zoom);// + FIXED_DEC(1,2);
     fixed_t r = l + FIXED_MUL(wz, zoom);
     fixed_t b = t + FIXED_MUL(hz, zoom);
-    
+
     l /= FIXED_UNIT;
     t /= FIXED_UNIT;
     r /= FIXED_UNIT;
     b /= FIXED_UNIT;
-    
+
     RECT sdst = {
         l,
         t,
@@ -1246,32 +1420,32 @@ void Stage_DrawTexRotateCol(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst
     fixed_t yz = dst->y;
     fixed_t wz = dst->w;
     fixed_t hz = dst->h;
-	
+
 	if (tex == &stage.tex_hud0 || tex == &stage.tex_hud1 )
 	{
 		#ifdef STAGE_NOHUD
 			return;
 		#endif
-		
+
 		if (hudEnabled == 0)
 			return;
 	}
-    
+
     // Calculate the rotated coordinates
     u8 rotationAngle = rotation / FIXED_UNIT;  // Specify the desired rotation angle (in degrees)
     fixed_t rotatedX = FIXED_MUL(xz,FIXED_DEC(MUtil_Cos(rotationAngle),256)) - FIXED_MUL(yz,FIXED_DEC(MUtil_Sin(rotationAngle),256));
     fixed_t rotatedY = FIXED_MUL(xz,FIXED_DEC(MUtil_Sin(rotationAngle),256)) + FIXED_MUL(yz,FIXED_DEC(MUtil_Cos(rotationAngle),256));
-	
+
     fixed_t l = (SCREEN_WIDTH2  * FIXED_UNIT) + FIXED_MUL(rotatedX, zoom);// + FIXED_DEC(1,2);
     fixed_t t = (SCREEN_HEIGHT2 * FIXED_UNIT) + FIXED_MUL(rotatedY, zoom);// + FIXED_DEC(1,2);
     fixed_t r = l + FIXED_MUL(wz, zoom);
     fixed_t b = t + FIXED_MUL(hz, zoom);
-    
+
     l /= FIXED_UNIT;
     t /= FIXED_UNIT;
     r /= FIXED_UNIT;
     b /= FIXED_UNIT;
-    
+
     RECT sdst = {
         l,
         t,
@@ -1297,39 +1471,39 @@ void Stage_DrawTexColOpacity(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *ds
     fixed_t yz = dst->y;
     fixed_t wz = dst->w;
     fixed_t hz = dst->h;
-    
+
 	if (tex == &stage.tex_hud0 || tex == &stage.tex_hud1 || tex == &stage.tex_hude)
 	{
 		#ifdef STAGE_NOHUD
 			return;
 		#endif
-		
+
 		if (hudEnabled == 0)
 			return;
 	}
-	
+
     // Calculate the rotated coordinates
     u8 rotationAngle = rotation / FIXED_UNIT;  // Specify the desired rotation angle (in degrees)
     fixed_t rotatedX = FIXED_MUL(xz,FIXED_DEC(MUtil_Cos(rotationAngle),256)) - FIXED_MUL(yz,FIXED_DEC(MUtil_Sin(rotationAngle),256));
     fixed_t rotatedY = FIXED_MUL(xz,FIXED_DEC(MUtil_Sin(rotationAngle),256)) + FIXED_MUL(yz,FIXED_DEC(MUtil_Cos(rotationAngle),256));
-	
+
     fixed_t l = (SCREEN_WIDTH2  * FIXED_UNIT) + FIXED_MUL(rotatedX, zoom) + FIXED_DEC(1,2);
     fixed_t t = (SCREEN_HEIGHT2 * FIXED_UNIT) + FIXED_MUL(rotatedY, zoom) + FIXED_DEC(1,2);
     fixed_t r = l + FIXED_MUL(wz, zoom);
     fixed_t b = t + FIXED_MUL(hz, zoom);
-    
+
     l /= FIXED_UNIT;
     t /= FIXED_UNIT;
     r /= FIXED_UNIT;
     b /= FIXED_UNIT;
-    
+
     RECT sdst = {
         l,
         t,
         r - l,
         b - t,
     };
-	
+
 	if (opacity == 0)
 		return;
 	if (opacity != 255)
@@ -1367,39 +1541,39 @@ void Stage_DrawTexCol_FlipX(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst
     fixed_t yz = dst->y;
     fixed_t wz = dst->w;
     fixed_t hz = dst->h;
-	
+
 	if (tex == &stage.tex_hud0 || tex == &stage.tex_hud1 || tex == &stage.tex_hude)
 	{
 		#ifdef STAGE_NOHUD
 			return;
 		#endif
-		
+
 		if (hudEnabled == 0)
 			return;
 	}
-    
+
     // Calculate the rotated coordinates with flipping the x-axis
     u8 rotationAngle = rotation / FIXED_UNIT;  // Specify the desired rotation angle (in degrees)
     fixed_t rotatedX = FIXED_MUL(xz, FIXED_DEC(MUtil_Cos(rotationAngle), 256)) - FIXED_MUL(yz, FIXED_DEC(MUtil_Sin(rotationAngle), 256));
     fixed_t rotatedY = FIXED_MUL(xz, FIXED_DEC(MUtil_Sin(rotationAngle), 256)) + FIXED_MUL(yz, FIXED_DEC(MUtil_Cos(rotationAngle), 256));
-    
+
     fixed_t l = (SCREEN_WIDTH2  * FIXED_UNIT) + FIXED_MUL(rotatedX, zoom) + FIXED_DEC(1, 2);
     fixed_t t = (SCREEN_HEIGHT2 * FIXED_UNIT) + FIXED_MUL(rotatedY, zoom) + FIXED_DEC(1, 2);
     fixed_t r = l + FIXED_MUL(wz, zoom);
     fixed_t b = t + FIXED_MUL(hz, zoom);
-    
+
     l /= FIXED_UNIT;
     t /= FIXED_UNIT;
     r /= FIXED_UNIT;
     b /= FIXED_UNIT;
-    
+
     RECT sdst = {
         l,
         t,
         r - l,
         b - t,
     };
-	
+
 	if (rotationAngle == 0)
 		Gfx_DrawTexColFlipX(tex, src, &sdst, cr, cg, cb);
 	else
@@ -1412,48 +1586,48 @@ void Stage_DrawTexCol_FlipY(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst
     fixed_t yz = dst->y;
     fixed_t wz = dst->w;
     fixed_t hz = dst->h;
-	
+
 	if (tex == &stage.tex_hud0 || tex == &stage.tex_hud1 || tex == &stage.tex_hude)
 	{
 		#ifdef STAGE_NOHUD
 			return;
 		#endif
-		
+
 		if (hudEnabled == 0)
 			return;
 	}
-	
+
 	if (stage.bluemode && tex == &stage.tex_hud1)
 	{
 		cr = 0;
 		cg = 0;
 		cb = 255;
 	}
-	
+
     // Calculate the rotated coordinates
     u8 rotationAngle = rotation / FIXED_UNIT;
     fixed_t rotatedX = FIXED_MUL(xz, FIXED_DEC(MUtil_Cos(rotationAngle), 256)) -
                        FIXED_MUL(yz, FIXED_DEC(MUtil_Sin(rotationAngle), 256));
     fixed_t rotatedY = FIXED_MUL(xz, FIXED_DEC(MUtil_Sin(rotationAngle), 256)) +
                        FIXED_MUL(yz, FIXED_DEC(MUtil_Cos(rotationAngle), 256));
-    
+
     fixed_t l = (SCREEN_WIDTH2  * FIXED_UNIT) + FIXED_MUL(rotatedX, zoom) + FIXED_DEC(1, 2);
     fixed_t t = (SCREEN_HEIGHT2 * FIXED_UNIT) + FIXED_MUL(rotatedY, zoom) + FIXED_DEC(1, 2);
     fixed_t r = l + FIXED_MUL(wz, zoom);
     fixed_t b = t + FIXED_MUL(hz, zoom);
-    
+
     l /= FIXED_UNIT;
     t /= FIXED_UNIT;
     r /= FIXED_UNIT;
     b /= FIXED_UNIT;
-    
+
     RECT sdst = {
         l,
         t,
         r - l,
         b - t,
     };
-	
+
 	if (rotationAngle == 0)
 		Gfx_DrawTexColFlipY(tex, src, &sdst, cr, cg, cb);
 	else
@@ -1466,13 +1640,13 @@ void Stage_BlendTexCol_FlipY(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *ds
     fixed_t yz = dst->y;
     fixed_t wz = dst->w;
     fixed_t hz = dst->h;
-	
+
 	if (tex == &stage.tex_hud0 || tex == &stage.tex_hud1 || tex == &stage.tex_hude)
 	{
 		#ifdef STAGE_NOHUD
 			return;
 		#endif
-		
+
 		if (hudEnabled == 0)
 			return;
 	}
@@ -1541,11 +1715,11 @@ void Stage_DrawTexArbCol(Gfx_Tex *tex, const RECT *src, const POINT_FIXED *p0, c
 		#ifdef STAGE_NOHUD
 			return;
 		#endif
-		
+
 		if (hudEnabled == 0)
 			return;
 	}
-	
+
     u8 rotationAngle = rotation / FIXED_UNIT;  // Specify the desired rotation angle (in degrees)
     fixed_t cosAngle = FIXED_DEC(MUtil_Cos(rotationAngle), 256);
     fixed_t sinAngle = FIXED_DEC(MUtil_Sin(rotationAngle), 256);
@@ -1580,11 +1754,11 @@ void Stage_BlendTexArbCol(Gfx_Tex *tex, const RECT *src, const POINT_FIXED *p0, 
 		#ifdef STAGE_NOHUD
 			return;
 		#endif
-		
+
 		if (hudEnabled == 0)
 			return;
 	}
-	
+
     u8 rotationAngle = rotation / FIXED_UNIT;  // Specify the desired rotation angle (in degrees)
     fixed_t cosAngle = FIXED_DEC(MUtil_Cos(rotationAngle), 256);
     fixed_t sinAngle = FIXED_DEC(MUtil_Sin(rotationAngle), 256);
@@ -1603,7 +1777,7 @@ void Stage_BlendTexArbCol(Gfx_Tex *tex, const RECT *src, const POINT_FIXED *p0, 
     POINT s1 = {SCREEN_WIDTH2 + (FIXED_MUL(x1, zoom) / FIXED_UNIT), SCREEN_HEIGHT2 + (FIXED_MUL(y1, zoom) / FIXED_UNIT)};
     POINT s2 = {SCREEN_WIDTH2 + (FIXED_MUL(x2, zoom) / FIXED_UNIT), SCREEN_HEIGHT2 + (FIXED_MUL(y2, zoom) / FIXED_UNIT)};
     POINT s3 = {SCREEN_WIDTH2 + (FIXED_MUL(x3, zoom) / FIXED_UNIT), SCREEN_HEIGHT2 + (FIXED_MUL(y3, zoom) / FIXED_UNIT)};
-    
+
     Gfx_BlendTexArbCol(tex, src, &s0, &s1, &s2, &s3, r, g, b, mode);
 }
 
@@ -1618,39 +1792,39 @@ void Stage_BlendTex(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_
 	fixed_t yz = dst->y;
 	fixed_t wz = dst->w;
 	fixed_t hz = dst->h;
-	
+
 	if (tex == &stage.tex_hud0 || tex == &stage.tex_hud1 || tex == &stage.tex_hude)
 	{
 		#ifdef STAGE_NOHUD
 			return;
 		#endif
-		
+
 		if (hudEnabled == 0)
 			return;
 	}
-	
+
     // Calculate the rotated coordinates
     u8 rotationAngle = rotation / FIXED_UNIT;  // Specify the desired rotation angle (in degrees)
     fixed_t rotatedX = FIXED_MUL(xz,FIXED_DEC(MUtil_Cos(rotationAngle),256)) - FIXED_MUL(yz,FIXED_DEC(MUtil_Sin(rotationAngle),256));
     fixed_t rotatedY = FIXED_MUL(xz,FIXED_DEC(MUtil_Sin(rotationAngle),256)) + FIXED_MUL(yz,FIXED_DEC(MUtil_Cos(rotationAngle),256));
-	
+
     fixed_t l = (SCREEN_WIDTH2  * FIXED_UNIT) + FIXED_MUL(rotatedX, zoom);// + FIXED_DEC(1,2);
     fixed_t t = (SCREEN_HEIGHT2 * FIXED_UNIT) + FIXED_MUL(rotatedY, zoom);// + FIXED_DEC(1,2);
     fixed_t r = l + FIXED_MUL(wz, zoom);
     fixed_t b = t + FIXED_MUL(hz, zoom);
-    
+
     l /= FIXED_UNIT;
     t /= FIXED_UNIT;
     r /= FIXED_UNIT;
     b /= FIXED_UNIT;
-    
+
     RECT sdst = {
         l,
         t,
         r - l,
         b - t,
     };
-	
+
 	if (rotationAngle == 0)
 		Gfx_BlendTex(tex, src, &sdst, mode);
 	else
@@ -1670,7 +1844,7 @@ void Stage_BlendTexV2(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixe
 		#ifdef STAGE_NOHUD
 			return;
 		#endif
-		
+
 		if (hudEnabled == 0)
 			return;
 	}
@@ -1762,13 +1936,13 @@ void Stage_BlendTexCol(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fix
 }
 
 //Stage HUD functions
-static void Stage_DrawHealthBounce(s16 health, u16 health_i[2][4], s8 ox);
-static void Stage_DrawHealth(s16 health, u16 health_i[2][4], s8 ox) 
+static void Stage_DrawHealthBounce(s16 health, Character *character, s8 ox);
+static void Stage_DrawHealth(s16 health, Character *character, s8 ox)
 {
 	// Dispatch to bounce version if enabled
 	if (stage.prefs.icon_bounce)
 	{
-		Stage_DrawHealthBounce(health, health_i, ox);
+		Stage_DrawHealthBounce(health, character, ox);
 		return;
 	}
 
@@ -1778,15 +1952,18 @@ static void Stage_DrawHealth(s16 health, u16 health_i[2][4], s8 ox)
 		dying = (health >= 18000);
 	else
 		dying = (health <= 2000);
-	
-    // Get src and dst
+
+    // Get src and dst (animated icon when the character enables it)
     fixed_t hx = (128 << FIXED_SHIFT) * (10000 - health) / 10000;
 
+    const u16 *icon = Character_GetHealthIcon(character, dying);
+    if (icon == NULL)
+        return;
     RECT src = {
-        health_i[dying][0],
-        health_i[dying][1],
-        health_i[dying][2],
-        health_i[dying][3]
+        icon[0],
+        icon[1],
+        icon[2],
+        icon[3]
     };
     RECT_FIXED dst = {
         hx + ox * FIXED_DEC(16,1) - FIXED_DEC(16,1),
@@ -1796,13 +1973,13 @@ static void Stage_DrawHealth(s16 health, u16 health_i[2][4], s8 ox)
     };
 	if (stage.prefs.downscroll)
 		dst.y = -dst.y - FIXED_DEC(44,1);
-	
+
 	if (stage.prefs.mode == StageMode_Swap)
 	{
 		dst.x += dst.w;
 		dst.w = -dst.w;
 	}
-	
+
     dst.x += stage.noteshakex;
     dst.y += stage.noteshakey;
     if (stage.bluemode)
@@ -1811,7 +1988,7 @@ static void Stage_DrawHealth(s16 health, u16 health_i[2][4], s8 ox)
         Stage_DrawTex(&stage.tex_hud1, &src, &dst, FIXED_MUL(stage.bump, stage.sbump), stage.camera.hudangle);
 }
 
-static void Stage_DrawHealthBounce(s16 health, u16 health_i[2][4], s8 ox)
+static void Stage_DrawHealthBounce(s16 health, Character *character, s8 ox)
 {
     // Determine which icon slot (0=player, 1=opponent)
     u8 slot = (ox > 0) ? 0 : 1;
@@ -1828,12 +2005,15 @@ static void Stage_DrawHealthBounce(s16 health, u16 health_i[2][4], s8 ox)
     fixed_t icon_sy = Tween_GetValue(&stage.icon_bounce[slot].scale_y);
     fixed_t icon_angle = stage.icon_bounce[slot].angle;
 
-    // Get src rect
+    // Get src rect (animated icon when the character enables it)
+    const u16 *icon = Character_GetHealthIcon(character, dying);
+    if (icon == NULL)
+        return;
     RECT src = {
-        health_i[dying][0],
-        health_i[dying][1],
-        health_i[dying][2],
-        health_i[dying][3]
+        icon[0],
+        icon[1],
+        icon[2],
+        icon[3]
     };
 
     // Calculate x from health (same as default)
@@ -1868,12 +2048,12 @@ static void Stage_DrawHealthBounce(s16 health, u16 health_i[2][4], s8 ox)
     u8 psx_icon_angle = (u8)((icon_angle >> FIXED_SHIFT) * 256 / 360);
 
     if (stage.bluemode)
-        Stage_DrawTexAll(&stage.tex_hud1, &src, &dst, FIXED_MUL(stage.bump, stage.sbump), stage.camera.hudangle, psx_icon_angle, 0, 0, 255, 255, false, false, false);
+        Stage_DrawTexAll(&stage.tex_hud1, &src, &dst, FIXED_MUL(stage.bump, stage.sbump), stage.camera.hudangle, psx_icon_angle, 0, 0, 255, 255, false, false, false, 0, 0);
     else
-        Stage_DrawTexAll(&stage.tex_hud1, &src, &dst, FIXED_MUL(stage.bump, stage.sbump), stage.camera.hudangle, psx_icon_angle, 0x80, 0x80, 0x80, 255, false, false, false);
+        Stage_DrawTexAll(&stage.tex_hud1, &src, &dst, FIXED_MUL(stage.bump, stage.sbump), stage.camera.hudangle, psx_icon_angle, 0x80, 0x80, 0x80, 255, false, false, false, 0, 0);
 }
 
-static void Stage_DrawOrangeHealth(s16 health, u16 health_i[2][4], s8 ox) 
+static void Stage_DrawOrangeHealth(s16 health, Character *character, s8 ox)
 {
     // Check if we should use 'dying' frame
     s8 dying;
@@ -1881,18 +2061,21 @@ static void Stage_DrawOrangeHealth(s16 health, u16 health_i[2][4], s8 ox)
         dying = (health >= 18000);
     else
         dying = (health <= 2000);
-    
+
     // Determine screen center
     s16 center_x = (SCREEN_WIDTH - 320) >> 1;
 
     // Calculate destination x position based on ox
     fixed_t hx = (128 << FIXED_SHIFT) * (10000 - 10000) / 10000;
 
+    const u16 *icon = Character_GetHealthIcon(character, dying);
+    if (icon == NULL)
+        return;
     RECT src = {
-        health_i[dying][0],
-        health_i[dying][1],
-        health_i[dying][2],
-        health_i[dying][3]
+        icon[0],
+        icon[1],
+        icon[2],
+        icon[3]
     };
 
     RECT_FIXED dst = {
@@ -1904,7 +2087,7 @@ static void Stage_DrawOrangeHealth(s16 health, u16 health_i[2][4], s8 ox)
 
     if (stage.prefs.downscroll)
         dst.y = -dst.y - FIXED_DEC(70,1);
-    
+
     if (stage.prefs.mode == StageMode_Swap)
     {
         dst.x += dst.w;
@@ -1919,7 +2102,7 @@ static void Stage_DrawOrangeHealth(s16 health, u16 health_i[2][4], s8 ox)
 }
 
 static void Stage_DrawHealthBar(s16 x, s32 color)
-{	
+{
 	//colors for health bar
 	u8 red = (color >> 16) & 0xFF;
 	u8 blue = (color >> 8) & 0xFF;
@@ -1932,14 +2115,14 @@ static void Stage_DrawHealthBar(s16 x, s32 color)
 		4
 	};
 	RECT_FIXED dst = {
-		FIXED_DEC(-128,1), 
-		FIXED_DEC(90,1), 
-		src.w << FIXED_SHIFT, 
+		FIXED_DEC(-128,1),
+		FIXED_DEC(90,1),
+		src.w << FIXED_SHIFT,
 		src.h << FIXED_SHIFT
 	};
 	if (stage.prefs.downscroll)
 		dst.y = -dst.y - dst.h;
-	
+
 	dst.x += stage.noteshakex;
 	dst.y += stage.noteshakey;
 	Stage_DrawTexCol(&stage.tex_hud0, &src, &dst, stage.bump, stage.camera.hudangle, red >> 1, blue >> 1, green >> 1);
@@ -1948,22 +2131,22 @@ static void Stage_DrawHealthBar(s16 x, s32 color)
 static void Stage_DrawStrum(u8 i, RECT *note_src, RECT_FIXED *note_dst)
 {
 	(void)note_dst;
-	
+
 	PlayerState *this;
 	if (stage.prefs.mode == StageMode_Swap)
 		this = &stage.player_state[(i < stage.keys)];
 	else
 		this = &stage.player_state[(i >= stage.keys)];
-	
+
 	i %= stage.keys;
-	
+
 	if (this->arrow_hitan[i] > 0)
 	{
 		//Play hit animation
 		u8 frame = ((this->arrow_hitan[i] << 1) / stage.step_time) & 1;
 		note_src->x = i * stage.note.size;
 		note_src->y = stage.note.size * 3 - (frame * stage.note.size);
-		
+
 		this->arrow_hitan[i] -= timer_dt;
 		if (this->arrow_hitan[i] <= 0)
 		{
@@ -1993,21 +2176,21 @@ static void Stage_DrawNote(const RECT *src, RECT_FIXED *dst, boolean hud, Gfx_Te
     // Don't draw if note is disabled
     if (noteEnabled == 0)
         return;
-    
+
     if (texture == NULL)
         texture = &stage.tex_note;
     if (texture == &stage.tex_note && stage.bluenotes && stage.bluenotes_ready)
         texture = &stage.tex_note_blue;
-    
+
     RECT_FIXED sdst = {
         dst->x,
         dst->y,
         dst->w,
         dst->h
     };
-    
+
     fixed_t zoom = stage.camera.bzoom;
-    
+
     if (hud)
         zoom = stage.bump;
     else
@@ -2017,7 +2200,7 @@ static void Stage_DrawNote(const RECT *src, RECT_FIXED *dst, boolean hud, Gfx_Te
         sdst.x -= stage.camera.x;
         sdst.y -= stage.camera.y;
     }
-    
+
 	if (hud)
 		Stage_DrawTex(texture, src, &sdst, zoom, stage.camera.hudangle);
 	else
@@ -2029,21 +2212,21 @@ static void Stage_DrawPhantomNote(const RECT *src, RECT_FIXED *dst, boolean hud,
     // Don't draw if note is disabled
     if (noteEnabled == 0)
         return;
-    
+
     if (texture == NULL)
         texture = &stage.tex_note;
     if (texture == &stage.tex_note && stage.bluenotes && stage.bluenotes_ready)
         texture = &stage.tex_note_blue;
-    
+
     RECT_FIXED sdst = {
         dst->x,
         dst->y,
         dst->w,
         dst->h
     };
-    
+
     fixed_t zoom = stage.camera.bzoom;
-    
+
     if (hud)
         zoom = stage.bump;
     else
@@ -2053,26 +2236,383 @@ static void Stage_DrawPhantomNote(const RECT *src, RECT_FIXED *dst, boolean hud,
         sdst.x -= stage.camera.x;
         sdst.y -= stage.camera.y;
     }
-    
+
 	if (hud)
 		Stage_BlendTex(texture, src, &sdst, zoom, stage.camera.hudangle, 0);
 	else
 		Stage_BlendTex(texture, src, &sdst, zoom, stage.camera.hudangle, 0);
 }
 
+//funkinmodchartpak: clamp the drawn note size to [8px, 64px] so a modstack
+//can neither shrink a note to an invisible speck nor blow it up past the
+//screen. The bound is applied to the *effective* scale (lane scale times the
+//perspective factor), because path lanes are shrunk toward the horizon by
+//the perspective and would otherwise dip well below 8px (a lane scale of
+//0.25 on a 32px note lands at 2.8px once the 0.35 horizon factor applies).
+//Sustain bodies keep their aspect: only the scale is corrected, so the
+//connector stays as long as the hold it belongs to.
+static fixed_t Stage_ModClampScale(fixed_t scl, fixed_t width_scale)
+{
+	fixed_t eff, lo, hi, ratio;
+	if (stage.note.size != 16 && stage.note.size != 24 && stage.note.size != 32)
+	{
+		if (stage.keys == 6 || stage.keys == 7)
+			stage.note.size = 24;
+		else if (stage.keys == 9)
+			stage.note.size = 16;
+		else
+			stage.note.size = 32;
+	}
+	eff = FIXED_MUL(scl, width_scale);
+	if (eff <= 0)
+		return scl;
+	lo = FIXED_DEC(1,2);  // 0.5x scale min
+	hi = FIXED_DEC(2,1);  // 2.0x scale max
+	if (eff >= lo && eff <= hi)
+		return scl;
+	ratio = (eff < lo) ? FIXED_DIV(lo, eff) : FIXED_DIV(hi, eff);
+	return FIXED_MUL(scl, ratio);
+}
+
+/* The scale clamp above is expressed against the base arrow size.  Apply a
+ * second, absolute clamp after every renderer-specific scale/perspective
+ * multiplier so malformed/old baked files and sustain projection cannot
+ * produce oversized primitives or sub-pixel flicker. */
+static void Stage_ModClampRect(RECT_FIXED *dst, fixed_t cx, fixed_t cy)
+{
+	fixed_t min_size, max_size;
+	if (stage.note.size != 16 && stage.note.size != 24 && stage.note.size != 32)
+	{
+		if (stage.keys == 6 || stage.keys == 7)
+			stage.note.size = 24;
+		else if (stage.keys == 9)
+			stage.note.size = 16;
+		else
+			stage.note.size = 32;
+	}
+	// Clamp to [size*0.5, size*2.0] = [0.5x, 2.0x] scale
+	min_size = FIXED_DEC(stage.note.size, 2);  // size * 0.5
+	max_size = FIXED_DEC(stage.note.size * 2, 1);  // size * 2.0
+	if (dst->w < min_size) dst->w = min_size;
+	if (dst->h < min_size) dst->h = min_size;
+	if (dst->w > max_size) dst->w = max_size;
+	if (dst->h > max_size) dst->h = max_size;
+	dst->x = cx - dst->w / 2;
+	dst->y = cy - dst->h / 2;
+}
+
+//funkinmodchartpak: shared renderer for modchart sprites. The destination
+//rectangle is already in screen space; width and height scales are separate
+//because perspective sustains provide their projected height explicitly.
+/* Match FunkinModchart's gradual sudden/hidden visibility instead of the
+ * previous binary cut.  `travel` is normalised (0 at the receptor, 1 at the
+ * far end of the PSX draw range), so 0.30..0.70 gives the same readable
+ * fade band while keeping receptors fully visible. */
+static u8 Stage_ModchartNoteAlpha(u8 lane, fixed_t travel, u8 alpha)
+{
+	fixed_t t;
+	u8 result;
+	if (!Modchart_GetFade(lane) || travel <= 0)
+		return alpha;
+	t = travel;
+	if (t < FIXED_DEC(3,10)) t = FIXED_DEC(3,10);
+	if (t > FIXED_DEC(7,10)) t = FIXED_DEC(7,10);
+	t = FIXED_DIV(t - FIXED_DEC(3,10), FIXED_DEC(4,10));
+	/* Hidden is opaque far away and fades out near the receptor; sudden
+	 * is the inverse.  This deliberately applies only to scrolling notes. */
+	if (Modchart_GetHidden(lane))
+		result = (u8)(FIXED_MUL((fixed_t)alpha << FIXED_SHIFT, t) >> FIXED_SHIFT);
+	else
+		result = (u8)(FIXED_MUL((fixed_t)alpha << FIXED_SHIFT, FIXED_UNIT - t) >> FIXED_SHIFT);
+	/* PSX semi-transparency drops fully transparent primitives outright.
+	 * Retaining a faint 12/255 floor for an otherwise visible arrow avoids
+	 * one-frame disappear/reappear flashes at the fade boundary. */
+	return (alpha != 0 && result < 12) ? 12 : result;
+}
+
+static void Stage_DrawModchartSprite(u8 lane, const RECT *src, RECT_FIXED *dst,
+	boolean hud, Gfx_Tex *texture, fixed_t width_scale, fixed_t height_scale,
+	fixed_t travel, boolean rotate)
+{
+	fixed_t ang = rotate ? Modchart_GetAngle(lane) : 0;
+	/* MCH5 carries independent visual axes.  Legacy files return the uniform
+	 * scale from both getters, preserving their exact old rendering. */
+	fixed_t scl_x = Stage_ModClampScale(Modchart_GetScaleX(lane), width_scale);
+	fixed_t scl_y = Stage_ModClampScale(Modchart_GetScaleY(lane), height_scale);
+	u8 alpha = Modchart_GetAlpha(lane);
+	fixed_t cx;
+	fixed_t cy;
+	RECT_FIXED sdst;
+	int deg;
+	u8 psx_ang;
+	fixed_t zoom;
+
+	alpha = Stage_ModchartNoteAlpha(lane, travel, alpha);
+	if ((noteEnabled == 0 && travel != -FIXED_UNIT) || alpha == 0)
+		return;
+	if (texture == NULL)
+		texture = &stage.tex_note;
+	if (texture == &stage.tex_note && stage.bluenotes && stage.bluenotes_ready)
+		texture = &stage.tex_note_blue;
+
+	cx = dst->x + dst->w / 2;
+	cy = dst->y + dst->h / 2;
+	sdst.w = FIXED_MUL(dst->w, FIXED_MUL(scl_x, width_scale));
+	sdst.h = FIXED_MUL(dst->h, FIXED_MUL(scl_y, height_scale));
+	sdst.x = cx - sdst.w / 2;
+	sdst.y = cy - sdst.h / 2;
+	Stage_ModClampRect(&sdst, cx, cy);
+
+	// Skew support: pass to Stage_DrawTexAll which handles skew internally
+	fixed_t skewX = Modchart_GetSkewX(lane);
+	fixed_t skewY = Modchart_GetSkewY(lane);
+	deg = ang >> FIXED_SHIFT;
+	psx_ang = (u8)((deg * 256) / 360);
+	zoom = hud ? stage.bump : stage.camera.bzoom;
+	if (!hud)
+	{
+		sdst.x += bg_note_offset_x[cur_note_draw_player] - stage.camera.x;
+		sdst.y += bg_note_offset_y[cur_note_draw_player] - stage.camera.y;
+	}
+	if (alpha == 255)
+		Stage_DrawTexAll(texture, src, &sdst, zoom, stage.camera.hudangle,
+			psx_ang, 0x80, 0x80, 0x80, 255, false, false, false, skewX, skewY);
+	else
+		Stage_DrawBlendTexAll(texture, src, &sdst, zoom, stage.camera.hudangle,
+			psx_ang, 0x80, 0x80, 0x80, alpha, false, false, false, 0, skewX, skewY);
+}
+
+static void Stage_DrawPhantomModchartSprite(u8 lane, const RECT *src, RECT_FIXED *dst,
+	boolean hud, Gfx_Tex *texture, fixed_t width_scale, fixed_t height_scale,
+	fixed_t travel, boolean rotate)
+{
+	fixed_t ang = rotate ? Modchart_GetAngle(lane) : 0;
+	fixed_t scl_x = Stage_ModClampScale(Modchart_GetScaleX(lane), width_scale);
+	fixed_t scl_y = Stage_ModClampScale(Modchart_GetScaleY(lane), height_scale);
+	u8 alpha = Modchart_GetAlpha(lane);
+	fixed_t cx;
+	fixed_t cy;
+	RECT_FIXED sdst;
+	int deg;
+	u8 psx_ang;
+	fixed_t zoom;
+
+	alpha = Stage_ModchartNoteAlpha(lane, travel, alpha);
+	if ((noteEnabled == 0 && travel != -FIXED_UNIT) || alpha == 0)
+		return;
+	if (texture == NULL)
+		texture = &stage.tex_note;
+	if (texture == &stage.tex_note && stage.bluenotes && stage.bluenotes_ready)
+		texture = &stage.tex_note_blue;
+
+	cx = dst->x + dst->w / 2;
+	cy = dst->y + dst->h / 2;
+	sdst.w = FIXED_MUL(dst->w, FIXED_MUL(scl_x, width_scale));
+	sdst.h = FIXED_MUL(dst->h, FIXED_MUL(scl_y, height_scale));
+	sdst.x = cx - sdst.w / 2;
+	sdst.y = cy - sdst.h / 2;
+	Stage_ModClampRect(&sdst, cx, cy);
+
+	// Skew support: pass to Stage_DrawBlendTexAll which handles skew internally
+	fixed_t skewX = Modchart_GetSkewX(lane);
+	fixed_t skewY = Modchart_GetSkewY(lane);
+	deg = ang >> FIXED_SHIFT;
+	psx_ang = (u8)((deg * 256) / 360);
+	zoom = hud ? stage.bump : stage.camera.bzoom;
+	if (!hud)
+	{
+		sdst.x += bg_note_offset_x[cur_note_draw_player] - stage.camera.x;
+		sdst.y += bg_note_offset_y[cur_note_draw_player] - stage.camera.y;
+	}
+	/* Phantom notes retain their half-opacity identity while also honoring
+	 * stealth, sudden, and hidden from the baked visual parameters. */
+	alpha >>= 1;
+	Stage_DrawBlendTexAll(texture, src, &sdst, zoom, stage.camera.hudangle,
+		psx_ang, 0x80, 0x80, 0x80, alpha, false, false, false, 0, skewX, skewY);
+}
+
+static fixed_t Stage_ModDepth(fixed_t travel)
+{
+	fixed_t depth = FIXED_UNIT - FIXED_MUL(travel, FIXED_DEC(2,1));
+	if (depth < 0) depth = 0;
+	if (depth > FIXED_UNIT) depth = FIXED_UNIT;
+	return depth;
+}
+
+static fixed_t Stage_ModProjectX(fixed_t center_x, fixed_t depth)
+{
+	// Note and strum coordinates are centered around the camera origin.
+	// Therefore the screen-center vanish point is coordinate-space zero, not
+	// SCREEN_WIDTH2 (which is only used by absolute screen-space helpers).
+	return FIXED_MUL(center_x, depth);
+}
+
+/* The note sprite is perspective-scaled around its centre.  Return the
+ * connector's pre-modchart-offset Y at that scaled lower edge.  The sustain
+ * renderer applies the lane's depth-faded Y offset itself; applying it here
+ * too makes the body pass through the note head. */
+static fixed_t Stage_ModProjectedHeadBottom(fixed_t top, fixed_t height, fixed_t travel)
+{
+	fixed_t depth = Stage_ModDepth(travel);
+	fixed_t perspective = FIXED_DEC(35,100) + FIXED_MUL(depth, FIXED_DEC(65,100));
+	return top + height / 2 + FIXED_MUL(height, perspective) / 2;
+}
+
+static void Stage_DrawModchartNote(u8 lane, const RECT *src, RECT_FIXED *dst, boolean hud, Gfx_Tex *texture, fixed_t travel)
+{
+	static int draw_debug = 0;
+	if (draw_debug < 3)
+	{
+		printf("Stage_DrawModchartNote: lane=%u active=%d travel=%d mod_x=%d mod_y=%d mod_ang=%d\n",
+			lane, Modchart_IsActive(), travel, Modchart_GetX(lane), Modchart_GetY(lane), (int)(Modchart_GetAngle(lane) >> FIXED_SHIFT));
+		draw_debug++;
+	}
+	if (!Modchart_IsActive())
+	{
+		Stage_DrawNote(src, dst, hud, texture);
+		return;
+	}
+	if (travel > 0 && Modchart_GetPerspective(lane))
+	{
+		fixed_t depth = Stage_ModDepth(travel);
+		fixed_t perspective = FIXED_DEC(35,100) + FIXED_MUL(depth, FIXED_DEC(65,100));
+		fixed_t center_x = Stage_NoteVisualX(lane);
+		dst->x = Stage_ModProjectX(center_x, depth) - dst->w / 2;
+		dst->y -= FIXED_MUL((Modchart_GetY(lane) << FIXED_SHIFT), FIXED_UNIT - depth);
+		Stage_DrawModchartSprite(lane, src, dst, hud, texture, perspective, perspective, travel, true);
+	}
+	else
+	{
+		// Stage_NoteVisualX/Y already include the baked lane offset.
+		Stage_DrawModchartSprite(lane, src, dst, hud, texture, FIXED_UNIT, FIXED_UNIT, travel, true);
+	}
+}
+
+static void Stage_DrawPhantomModchartNote(u8 lane, const RECT *src, RECT_FIXED *dst, boolean hud, Gfx_Tex *texture, fixed_t travel)
+{
+	if (!Modchart_IsActive())
+	{
+		Stage_DrawNote(src, dst, hud, texture);
+		return;
+	}
+	if (travel > 0 && Modchart_GetPerspective(lane))
+	{
+		fixed_t depth = Stage_ModDepth(travel);
+		fixed_t perspective = FIXED_DEC(35,100) + FIXED_MUL(depth, FIXED_DEC(65,100));
+		fixed_t center_x = Stage_NoteVisualX(lane);
+		dst->x = Stage_ModProjectX(center_x, depth) - dst->w / 2;
+		dst->y -= FIXED_MUL((Modchart_GetY(lane) << FIXED_SHIFT), FIXED_UNIT - depth);
+		Stage_DrawPhantomModchartSprite(lane, src, dst, hud, texture, perspective, perspective, travel, true);
+	}
+	else
+	{
+		Stage_DrawPhantomModchartSprite(lane, src, dst, hud, texture, FIXED_UNIT, FIXED_UNIT, travel, true);
+	}
+}
+
+// Draw a sustain-end cap from the same projected endpoint as the final
+// sustain body slice. The cap is edge-anchored instead of being projected
+// around its own raw rectangle center.
+static void Stage_DrawModchartSustainEnd(u8 lane, const RECT *src, RECT_FIXED *dst,
+                                         boolean hud, Gfx_Tex *texture, fixed_t travel)
+{
+	if (!Modchart_IsActive())
+	{
+		Stage_DrawNote(src, dst, hud, texture);
+		return;
+	}
+	if (travel > 0 && Modchart_GetPerspective(lane))
+	{
+		fixed_t depth = Stage_ModDepth(travel);
+		fixed_t perspective = FIXED_DEC(35,100) + FIXED_MUL(depth, FIXED_DEC(65,100));
+		RECT_FIXED cap = *dst;
+		cap.x = Stage_ModProjectX(Stage_NoteVisualX(lane), depth) - cap.w / 2;
+		// For sustains, adjust Y position to account for perspective depth
+		// This keeps sustains aligned with note heads in perspective mode
+		cap.y -= FIXED_MUL((Modchart_GetY(lane) << FIXED_SHIFT), FIXED_UNIT - depth);
+		// Stage_DrawModchartSprite applies the lane scale. Pre-apply only
+		// perspective to the cap height so its edge stays on the body edge.
+		// Caps never rotate (see below).
+		cap.h = FIXED_MUL(cap.h, perspective);
+		// Sustains should not have modchart scale/rotation/fade applied
+		// Only perspective projection for position, base scale for size
+		Stage_DrawModchartSprite(lane, src, &cap, hud, texture, FIXED_UNIT,
+			FIXED_UNIT, -FIXED_UNIT, false);
+	}
+	else
+	{
+		RECT_FIXED cap = *dst;
+		Stage_DrawModchartSprite(lane, src, &cap, hud, texture, FIXED_UNIT,
+			FIXED_UNIT, -FIXED_UNIT, false);
+	}
+}
+
+// Draw a sustain body as one sprite. No slices: every slice used to cost
+// its own primitives (a real overflow risk when slow scroll keeps many
+// holds on screen), and slicing a straight connector buys nothing.
+// Bodies never rotate on their own; heads and receptors still do, so holds
+// read as trails behind their arrows.
+static void Stage_DrawModChartNoteStrum(u8 lane, const RECT *src, RECT_FIXED *dst,
+                                         boolean hud, Gfx_Tex *texture)
+{
+	Stage_DrawModchartNote(lane, src, dst, hud, texture, -FIXED_UNIT);
+}
+
+static void Stage_DrawModchartSustain(u8 lane, const RECT *src, RECT_FIXED *dst,
+                                      boolean hud, Gfx_Tex *texture,
+                                      fixed_t travel_start, fixed_t travel_end)
+{
+	if (!Modchart_IsActive())
+	{
+		Stage_DrawNote(src, dst, hud, texture);
+		return;
+	}
+
+	if (travel_start > 0 && Modchart_GetPerspective(lane))
+	{
+		/* One primitive per hold: real hardware cannot afford per-slice trails
+		 * during dense modcharts.  Anchor the body at its head-side travel so it
+		 * meets the projected head connector, while retaining the full body height. */
+		fixed_t depth = Stage_ModDepth(travel_start);
+		RECT_FIXED body = *dst;
+		(void)travel_end;
+		body.x = Stage_ModProjectX(Stage_NoteVisualX(lane), depth) - body.w / 2;
+		body.y -= FIXED_MUL((Modchart_GetY(lane) << FIXED_SHIFT), FIXED_UNIT - depth);
+		// Sustains should not have modchart scale/rotation/fade applied
+		// Only perspective projection for position, base scale for size
+		Stage_DrawModchartSprite(lane, src, &body, hud, texture,
+			FIXED_UNIT, FIXED_UNIT, -FIXED_UNIT, false);
+	}
+	else
+	{
+		RECT_FIXED body = *dst;
+		Stage_DrawModchartSprite(lane, src, &body, hud, texture,
+			FIXED_UNIT, FIXED_UNIT, -FIXED_UNIT, false);
+	}
+}
+
+//funkinmodchartpak: per-side scroll-speed multiplier (xmod/boost/brake).
+//Identity when no modchart is loaded, so timing visuals are untouched.
+static fixed_t Stage_ModScrollTime(fixed_t time, u8 side)
+{
+	if (!Modchart_IsActive())
+		return time;
+	return FIXED_MUL(time, Modchart_GetSpeed(side > 1 ? 1 : side));
+}
+
 void Stage_DrawSplash(const RECT *src, RECT_FIXED *dst, boolean hud)
 {
     Gfx_Tex *texture = &stage.tex_hud1;
-    
+
     RECT_FIXED sdst = {
         dst->x,
         dst->y,
         dst->w,
         dst->h
     };
-	
+
     fixed_t zoom = stage.camera.bzoom;
-    
+
     if (hud)
         zoom = stage.bump;
     else
@@ -2084,7 +2624,7 @@ void Stage_DrawSplash(const RECT *src, RECT_FIXED *dst, boolean hud)
         if (stage.prefs.downscroll)
             sdst.y -= universal_back_y;
     }
-    
+
 	if (hud)
 		Stage_DrawTex(texture, src, &sdst, zoom, stage.camera.hudangle);
 	else
@@ -2105,14 +2645,22 @@ static void Stage_DrawHUDNotes(boolean back)
 			note_dst.y = Stage_NoteVisualY(i) - FIXED_DEC(stage.note.size / 2,1);
 			if (stage.prefs.downscroll)
 				note_dst.y = -note_dst.y - note_dst.h;
-			
+
 			note_dst.x += stage.noteshakex;
 			note_dst.y += stage.noteshakey;
-			
-			Stage_DrawStrum(i, &note_src, &note_dst);
-			
+
+			//Base receptor drawn once (matching pass only); the overlay
+			//below is already gated the same way
 			if (back == stage.player_state[0].hud)
-				Stage_DrawNote(&note_src, &note_dst, stage.player_state[0].hud, &stage.tex_note);
+				Stage_DrawStrum(i, &note_src, &note_dst);
+
+			if (back == stage.player_state[0].hud)
+			{
+				if (Modchart_IsActive())
+					Stage_DrawModChartNoteStrum(i, &note_src, &note_dst, stage.player_state[0].hud, &stage.tex_note);
+				else
+					Stage_DrawNote(&note_src, &note_dst, stage.player_state[0].hud, &stage.tex_note);
+			}
 		}
 		if (Stage_ShouldDrawOpponentNotes())
 		{
@@ -2122,14 +2670,20 @@ static void Stage_DrawHUDNotes(boolean back)
 			// Adjust note_dst up by 32 when back is true on downscroll during StageId_Max
 			if (stage.prefs.downscroll)
 				note_dst.y = -note_dst.y - note_dst.h;
-			
+
 			note_dst.x += stage.noteshakex;
 			note_dst.y += stage.noteshakey;
-			
-			Stage_DrawStrum(i + stage.keys, &note_src, &note_dst);
-			
+
 			if (back == stage.player_state[1].hud)
-				Stage_DrawNote(&note_src, &note_dst, stage.player_state[1].hud, &stage.tex_note);
+				Stage_DrawStrum(i + stage.keys, &note_src, &note_dst);
+
+			if (back == stage.player_state[1].hud)
+			{
+				if (Modchart_IsActive())
+					Stage_DrawModChartNoteStrum(i + stage.keys, &note_src, &note_dst, stage.player_state[1].hud, &stage.tex_note);
+				else
+					Stage_DrawNote(&note_src, &note_dst, stage.player_state[1].hud, &stage.tex_note);
+			}
 		}
 	}
 }
@@ -2204,10 +2758,10 @@ static void Stage_DrawNotes(boolean back)
 	//Initialize scroll state
 	SectionScroll scroll;
 	scroll.start = stage.time_base;
-	
+
 	Section *scroll_section = stage.section_base;
 	Stage_GetSectionScroll(&scroll, scroll_section);
-	
+
 	//Push scroll back until cur_note is properly contained
 	while (scroll.start_step > stage.cur_note->pos)
 	{
@@ -2215,64 +2769,86 @@ static void Stage_DrawNotes(boolean back)
 		Section *prev_section = Stage_GetPrevSection(scroll_section);
 		if (prev_section == NULL)
 			break;
-		
+
 		//Push scroll back
 		scroll_section = prev_section;
 		Stage_GetSectionScroll(&scroll, scroll_section);
 		scroll.start -= scroll.length;
 	}
-	
-	//Draw notes
+
+	//Draw notes (side visibility is frame-constant; hoist out of the scan)
+	boolean draw_player = Stage_ShouldDrawPlayerNotes();
+	boolean draw_opponent = Stage_ShouldDrawOpponentNotes();
+
+	//Section-invariant scroll math (recomputed when section changes)
+	fixed_t time_base = scroll.start - stage.song_time;
+	fixed_t pos_scale = FIXED_DIV(scroll.length, scroll.length_step);
+	fixed_t size_const = FIXED_MUL(FIXED_DEC(5,3), FIXED_MUL(scroll.length, FIXED_DEC(12 * 150, 1) / scroll.length_step)) + FIXED_UNIT;
+
 	for (Note *note = stage.cur_note; note < notes_end && note->pos != CHART_POS_END; note++)
 	{
 		// Check visibility based on which side the note belongs to
-        if (note->is_opponent)
-        {
-            if (!Stage_ShouldDrawOpponentNotes())
-                continue;
-        }
-        else
-        {
-            if (!Stage_ShouldDrawPlayerNotes())
-                continue;
-        }
-		
-		//Update scroll
+		if (note->is_opponent)
+		{
+			if (!draw_opponent)
+				continue;
+		}
+		else
+		{
+			if (!draw_player)
+				continue;
+		}
+
+		//Update scroll (recompute section invariants on section change)
 		while (note->pos >= scroll_section->end)
 		{
 			//Push scroll forward
 			scroll.start += scroll.length;
 			Stage_GetSectionScroll(&scroll, ++scroll_section);
+			time_base = scroll.start - stage.song_time;
+			pos_scale = FIXED_DIV(scroll.length, scroll.length_step);
+			size_const = FIXED_MUL(FIXED_DEC(5,3), FIXED_MUL(scroll.length, FIXED_DEC(12 * 150, 1) / scroll.length_step)) + FIXED_UNIT;
 		}
-		
+
 		//Check if opponent should draw as bot
 		u8 bot = stage.prefs.botplay || ((stage.prefs.mode >= StageMode_2P) ? 0 : note->is_opponent);
-		
+
 		//Get note information
 		u8 i = note->is_opponent;
 		cur_note_draw_player = i;
 		PlayerState *this = &stage.player_state[i];
-		u8 note_index = (Stage_GetNoteType(note) % stage.keys) + (note->is_opponent ? stage.keys : 0);
-		
+		boolean note_hud = this->hud;
+		if (note->type & NOTE_FLAG_ALTCHART)
+			note_hud = (note->type & NOTE_FLAG_ALT_BG) ? false : true;
+		u32 note_type = Stage_GetNoteType(note);
+		u8 note_index = (note_type % stage.keys) + (note->is_opponent ? stage.keys : 0);
+
+		//Cache visual positions (used by multiple note-type draw blocks)
+		fixed_t note_vx = Stage_NoteVisualX(note_index);
+		fixed_t note_vy = Stage_NoteVisualY(note_index);
+
 		fixed_t note_fp = (fixed_t)note->pos << FIXED_SHIFT;
-		fixed_t time = (scroll.start - stage.song_time) + (scroll.length * (note->pos - scroll.start_step) / scroll.length_step);
+		//Multiply instead of divide: time = time_base + pos_scale * (note->pos - scroll.start_step)
+		fixed_t time = time_base + FIXED_MUL(pos_scale, (fixed_t)(note->pos - scroll.start_step));
+		//funkinmodchartpak: per-side scroll-speed (xmod/boost/brake)
+		time = Stage_ModScrollTime(time, i);
 		fixed_t y;
 		fixed_t size;
 		fixed_t offset;
-		
+
 		if (!back)
 		{
 			y = FIXED_MUL(FIXED_DEC(5,3), time * 150);
-			size = FIXED_MUL(FIXED_DEC(5,3), scroll.length * (12 * 150) / scroll.length_step) + FIXED_UNIT;
+			size = size_const;
 			offset = (FIXED_DEC(MUtil_Smooth(time), 256) * 32);
 		}
 		else if (back)
 		{
-			y = Stage_NoteVisualY(note_index) + FIXED_MUL(stage.speed, time * 150);
+			y = note_vy + FIXED_MUL(stage.speed, time * 150);
 			size = scroll.size;
 			offset = 0;
 		}
-		
+
 		//Check if went above screen
 		if (y < FIXED_DEC(-stage.note.size / 2 - SCREEN_HEIGHT2, 1))
 		{
@@ -2297,7 +2873,7 @@ static void Stage_DrawNotes(boolean back)
 					stage.cur_note++;
 				continue;
 			}
-			
+
 				if ((note->type == NOTE_FLAG_DANGER) && !bot)
 				{
 				this->health -= 4750;
@@ -2351,7 +2927,7 @@ static void Stage_DrawNotes(boolean back)
 				if (!back)
 				{
 					y -= size;
-					if ((note->type & (NOTE_FLAG_HIT)) || (bot) || ((this->pad_held & note_key[Stage_GetNoteType(note) % stage.keys]) && (note_fp + stage.late_sus_safe >= stage.note_scroll)))
+					if ((note->type & (NOTE_FLAG_HIT)) || (bot) || ((this->pad_held & note_key[note_type % stage.keys]) && (note_fp + stage.late_sus_safe >= stage.note_scroll)))
 					{
 						clip = 0 - y;
 						if (clip < 0)
@@ -2359,7 +2935,7 @@ static void Stage_DrawNotes(boolean back)
 							clip = 0;
 						}
 					}
-					else 
+					else
 					{
 						clip = 0;
 					}
@@ -2367,45 +2943,92 @@ static void Stage_DrawNotes(boolean back)
 				else if (back)
 				{
 					y -= size;
-					if ((note->type & (NOTE_FLAG_HIT)) || (bot) || ((this->pad_held & note_key[Stage_GetNoteType(note) % stage.keys]) && (note_fp + stage.late_sus_safe >= stage.note_scroll)))
+					if ((note->type & (NOTE_FLAG_HIT)) || (bot) || ((this->pad_held & note_key[note_type % stage.keys]) && (note_fp + stage.late_sus_safe >= stage.note_scroll)))
 					{
-						clip = Stage_NoteVisualY(note_index) - y;
+						clip = note_vy - y;
 						if (clip < 0)
 						{
 							clip = 0;
 						}
 					}
-					else 
+					else
 					{
 						clip = 0;
 					}
 				}
 
-				//Draw sustain
+				//Draw sustain. The packed chart places the first sustain slice
+				//at head + 12 substeps, so explicitly draw the missing head-to-
+				//first-slice connector before drawing caps or later body slices.
+				if (Modchart_IsActive() && Modchart_GetPerspective(note_index) && note > stage.notes)
+				{
+					Note *prev_note = note - 1;
+					boolean first_sustain = !(prev_note->type & NOTE_FLAG_SUSTAIN) &&
+						prev_note->is_opponent == note->is_opponent &&
+						Stage_GetNoteType(prev_note) % stage.keys == note_type % stage.keys &&
+						prev_note->pos + 12 == note->pos;
+					if (first_sustain)
+					{
+						fixed_t prev_time = (scroll.start - stage.song_time) +
+							(scroll.length * (prev_note->pos - scroll.start_step) / scroll.length_step);
+						prev_time = Stage_ModScrollTime(prev_time, i);
+						fixed_t prev_y;
+						fixed_t connector_y;
+						fixed_t connector_h;
+						RECT connector_src;
+						RECT_FIXED connector_dst;
+						if (!back)
+							prev_y = FIXED_MUL(FIXED_DEC(5,3), prev_time * 150) - size;
+						else
+							prev_y = note_vy + FIXED_MUL(stage.speed, prev_time * 150) - size;
+
+						connector_y = Stage_ModProjectedHeadBottom(prev_y + offset,
+							FIXED_DEC(stage.note.size, 1), prev_time);
+						connector_h = y + offset - connector_y;
+						connector_src.x = (note_type % stage.keys) * stage.note.size;
+						connector_src.y = stage.note.size * 5;
+						connector_src.w = stage.note.size;
+						connector_src.h = stage.note.size / 2;
+						connector_dst.x = note_vx - FIXED_DEC(stage.note.size / 2,1);
+						connector_dst.y = connector_y;
+						connector_dst.w = connector_src.w << FIXED_SHIFT;
+						connector_dst.h = connector_h;
+
+						if (stage.prefs.downscroll)
+						{
+							connector_dst.y = -connector_dst.y - connector_dst.h;
+							connector_dst.h = -connector_dst.h;
+						}
+						if (connector_h > 0 && back == note_hud)
+							Stage_DrawModchartSustain(note_index, &connector_src, &connector_dst,
+								note_hud, &stage.tex_note, prev_time, time);
+					}
+				}
+
 				if (note->type & NOTE_FLAG_SUSTAIN_END)
 				{
 					if (clip < (stage.note.size - (stage.note.size / 4)) << FIXED_SHIFT)
 					{
-						note_src.x = (Stage_GetNoteType(note) % stage.keys) * stage.note.size;
+						note_src.x = (note_type % stage.keys) * stage.note.size;
 						note_src.y = (stage.note.size * 5) + (clip >> FIXED_SHIFT);
 						note_src.w = stage.note.size;
 						note_src.h = stage.note.size - (clip >> FIXED_SHIFT);
 
-						note_dst.x = Stage_NoteVisualX(Stage_GetNoteType(note) % stage.max_keys) - FIXED_DEC(stage.note.size / 2,1);
-						
+						note_dst.x = note_vx - FIXED_DEC(stage.note.size / 2,1);
+
 						if (!back)
 						{
-							note_dst.y = Stage_NoteVisualY(note_index) + y + clip;
+							note_dst.y = note_vy + y + clip;
 						}
 						else if (back)
 						{
 							note_dst.y = y + clip;
 						}
-						
+
 						note_dst.y += offset;
-						
+
 						note_dst.w = (note_src.w << FIXED_SHIFT);
-						note_dst.h = (note_src.h << FIXED_SHIFT);
+						note_dst.h = note_src.h << FIXED_SHIFT;
 
 						if (stage.prefs.downscroll)
 						{
@@ -2413,55 +3036,57 @@ static void Stage_DrawNotes(boolean back)
 							note_dst.h = -note_dst.h;
 						}
 
-						if (back == this->hud)
-							Stage_DrawNote(&note_src, &note_dst, this->hud, &stage.tex_note);
+
+						if (back == note_hud)
+							Stage_DrawModchartSustainEnd(note_index, &note_src, &note_dst, note_hud, &stage.tex_note, time);
 					}
 				}
 				else
 				{
 					//Get note height
 					fixed_t next_time = (scroll.start - stage.song_time) + (scroll.length * (note->pos + 12 - scroll.start_step) / scroll.length_step);
+					next_time = Stage_ModScrollTime(next_time, i);
 					fixed_t next_y = 0;
-					
+
 					if (!back)
 					{
 						next_y = FIXED_MUL(FIXED_DEC(5,3), next_time * 150) - size;
 					}
 					else if (back)
 					{
-						next_y = Stage_NoteVisualY(note_index) + FIXED_MUL(stage.speed, next_time * 150) - size;
+						next_y = note_vy + FIXED_MUL(stage.speed, next_time * 150) - size;
 					}
-					
+
 					fixed_t next_size = next_y - y;
-					
+
 					if (clip < next_size)
 					{
-						note_src.x = (Stage_GetNoteType(note) % stage.keys) * stage.note.size;
+						note_src.x = (note_type % stage.keys) * stage.note.size;
 						note_src.y = stage.note.size * 5;
 						note_src.w = stage.note.size;
-						note_src.h = stage.note.size / 2;
-						
-						note_dst.x = Stage_NoteVisualX(Stage_GetNoteType(note) % stage.max_keys) - FIXED_DEC(stage.note.size / 2,1);
-						
+						note_src.h = stage.note.size / 2;  // 32x16 slices for sustain body
+
+						note_dst.x = note_vx - FIXED_DEC(stage.note.size / 2,1);
+
 						if (!back)
 						{
-							note_dst.y = Stage_NoteVisualY(note_index) + y + clip;
+							note_dst.y = note_vy + y + clip;
 						}
 						else if (back)
 						{
 							note_dst.y = y + clip;
 						}
-						
+
 						note_dst.y += offset;
-						
+
 						note_dst.w = note_src.w << FIXED_SHIFT;
 						note_dst.h = (next_y - y) - clip;
-						
+
 						if (stage.prefs.downscroll)
 							note_dst.y = -note_dst.y - note_dst.h;
-						
-						if (back == this->hud)
-							Stage_DrawNote(&note_src, &note_dst, this->hud, &stage.tex_note);
+
+						if (back == note_hud)
+							Stage_DrawModchartSustain(note_index, &note_src, &note_dst, note_hud, &stage.tex_note, time, next_time);
 					}
 				}
 			}
@@ -2470,52 +3095,52 @@ static void Stage_DrawNotes(boolean back)
 				//Don't draw if already hit
 				if (note->type & NOTE_FLAG_HIT)
 					continue;
-				
+
 				//Draw note body
 				if (stage.keys == 4)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 64;
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 5)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 64;
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 6)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 48;
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 7)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 48;
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 9)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 32;
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
-				
-				note_dst.x = Stage_NoteVisualX(Stage_GetNoteType(note) % stage.max_keys) - FIXED_DEC(stage.note.size / 2,1);
+
+				note_dst.x = note_vx - FIXED_DEC(stage.note.size / 2,1);
 				if (back == false)
 				{
-					u8 note_index = Stage_GetNoteType(note) % stage.keys;
+					u8 note_index = note_type % stage.keys;
 					if (note->is_opponent) {
 						note_index += stage.keys;
 					}
-					note_dst.y = Stage_NoteVisualY(note_index) + y - FIXED_DEC(stage.note.size / 2,1);
+					note_dst.y = note_vy + y - FIXED_DEC(stage.note.size / 2,1);
 					note_dst.y += offset;
                 }
                 else
@@ -2525,12 +3150,17 @@ static void Stage_DrawNotes(boolean back)
                 }
 				note_dst.w = note_src.w << FIXED_SHIFT;
 				note_dst.h = note_src.h << FIXED_SHIFT;
-				
+
 				if (stage.prefs.downscroll)
 					note_dst.y = -note_dst.y - note_dst.h;
-					
-				if (back == this->hud)
-					Stage_DrawNote(&note_src, &note_dst, this->hud, &stage.tex_type);
+
+				if (back == note_hud)
+				{
+					if (Modchart_IsActive())
+						Stage_DrawModchartNote(note_index, &note_src, &note_dst, note_hud, &stage.tex_type, time);
+					else
+						Stage_DrawNote(&note_src, &note_dst, note_hud, &stage.tex_type);
+				}
 			}
 			else if (note->type & NOTE_FLAG_DANGER)
 			{
@@ -2541,63 +3171,68 @@ static void Stage_DrawNotes(boolean back)
 				//Draw note body
 				if (stage.keys == 4)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 96;
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 5)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 96;
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 6)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 72;
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 7)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 72;
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 9)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 48;
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 
-				note_dst.x = Stage_NoteVisualX(Stage_GetNoteType(note) % stage.max_keys) - FIXED_DEC(stage.note.size / 2,1);
+				note_dst.x = note_vx - FIXED_DEC(stage.note.size / 2,1);
 				if (back == false)
 				{
-					u8 note_index = Stage_GetNoteType(note) % stage.keys;
+					u8 note_index = note_type % stage.keys;
 					if (note->is_opponent) {
 						note_index += stage.keys;
 					}
-					note_dst.y = Stage_NoteVisualY(note_index) + y - FIXED_DEC(stage.note.size / 2,1);
+					note_dst.y = note_vy + y - FIXED_DEC(stage.note.size / 2,1);
 					note_dst.y += offset;
                 }
                 else
                 {
                     note_dst.y = y - FIXED_DEC(stage.note.size / 2,1);
                     note_dst.y += offset;
-                }			
+                }
 				note_dst.w = note_src.w << FIXED_SHIFT;
 				note_dst.h = note_src.h << FIXED_SHIFT;
 
 				if (stage.prefs.downscroll)
 					note_dst.y = -note_dst.y - note_dst.h;
-				
-				if (back == this->hud)
-					Stage_DrawNote(&note_src, &note_dst, this->hud, &stage.tex_type);
+
+				if (back == note_hud)
+				{
+					if (Modchart_IsActive())
+						Stage_DrawModchartNote(note_index, &note_src, &note_dst, note_hud, &stage.tex_type, time);
+					else
+						Stage_DrawNote(&note_src, &note_dst, note_hud, &stage.tex_type);
+				}
 			}
 			else if (note->type & NOTE_FLAG_STATIC)
 			{
@@ -2608,63 +3243,68 @@ static void Stage_DrawNotes(boolean back)
 				//Draw note body
 				if (stage.keys == 4)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 0;
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 5)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 0;
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 6)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 0;
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 7)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 0;
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 9)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 0;
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 
-				note_dst.x = Stage_NoteVisualX(Stage_GetNoteType(note) % stage.max_keys) - FIXED_DEC(stage.note.size / 2,1);
+				note_dst.x = note_vx - FIXED_DEC(stage.note.size / 2,1);
 				if (back == false)
 				{
-					u8 note_index = Stage_GetNoteType(note) % stage.keys;
+					u8 note_index = note_type % stage.keys;
 					if (note->is_opponent) {
 						note_index += stage.keys;
 					}
-					note_dst.y = Stage_NoteVisualY(note_index) + y - FIXED_DEC(stage.note.size / 2,1);
+					note_dst.y = note_vy + y - FIXED_DEC(stage.note.size / 2,1);
 					note_dst.y += offset;
                 }
                 else
                 {
                     note_dst.y = y - FIXED_DEC(stage.note.size / 2,1);
                     note_dst.y += offset;
-                }			
+                }
 				note_dst.w = note_src.w << FIXED_SHIFT;
 				note_dst.h = note_src.h << FIXED_SHIFT;
 
 				if (stage.prefs.downscroll)
 					note_dst.y = -note_dst.y - note_dst.h;
 
-				if (back == this->hud)
-					Stage_DrawNote(&note_src, &note_dst, this->hud, &stage.tex_type);
+				if (back == note_hud)
+				{
+					if (Modchart_IsActive())
+						Stage_DrawModchartNote(note_index, &note_src, &note_dst, note_hud, &stage.tex_type, time);
+					else
+						Stage_DrawNote(&note_src, &note_dst, note_hud, &stage.tex_type);
+				}
 			}
 			else if (note->type & NOTE_FLAG_PHANTOM)
 			{
@@ -2675,63 +3315,68 @@ static void Stage_DrawNotes(boolean back)
 				//Draw note body
 				if (stage.keys == 4)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 32;
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 5)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 32;
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 6)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 24;
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 7)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 24;
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 9)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 16;
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 
-				note_dst.x = Stage_NoteVisualX(Stage_GetNoteType(note) % stage.max_keys) - FIXED_DEC(stage.note.size / 2,1);
+				note_dst.x = note_vx - FIXED_DEC(stage.note.size / 2,1);
 				if (back == false)
 				{
-					u8 note_index = Stage_GetNoteType(note) % stage.keys;
+					u8 note_index = note_type % stage.keys;
 					if (note->is_opponent) {
 						note_index += stage.keys;
 					}
-					note_dst.y = Stage_NoteVisualY(note_index) + y - FIXED_DEC(stage.note.size / 2,1);
+					note_dst.y = note_vy + y - FIXED_DEC(stage.note.size / 2,1);
 					note_dst.y += offset;
                 }
                 else
                 {
                     note_dst.y = y - FIXED_DEC(stage.note.size / 2,1);
                     note_dst.y += offset;
-                }			
+                }
 				note_dst.w = note_src.w << FIXED_SHIFT;
 				note_dst.h = note_src.h << FIXED_SHIFT;
 
 				if (stage.prefs.downscroll)
 					note_dst.y = -note_dst.y - note_dst.h;
-				
-				if (back == this->hud)
-					Stage_DrawPhantomNote(&note_src, &note_dst, this->hud, &stage.tex_type);
+
+				if (back == note_hud)
+				{
+					if (Modchart_IsActive())
+						Stage_DrawPhantomModchartNote(note_index, &note_src, &note_dst, note_hud, &stage.tex_type, time);
+					else
+						Stage_DrawPhantomNote(&note_src, &note_dst, note_hud, &stage.tex_type);
+				}
 			}
 			else if (note->type & NOTE_FLAG_POLICE)
 			{
@@ -2742,63 +3387,68 @@ static void Stage_DrawNotes(boolean back)
 				//Draw note body
 				if (stage.keys == 4)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 0 + ((animf_count & 0x6) << 5);
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 5)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 0 + ((animf_count & 0x6) << 5);
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 6)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 0 + ((animf_count & 0x6) << 5);
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 7)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 0 + ((animf_count & 0x6) << 5);
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 9)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 0 + ((animf_count & 0x6) << 5);
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 
-				note_dst.x = Stage_NoteVisualX(Stage_GetNoteType(note) % stage.max_keys) - FIXED_DEC(stage.note.size / 2,1);
+				note_dst.x = note_vx - FIXED_DEC(stage.note.size / 2,1);
 				if (back == false)
 				{
-					u8 note_index = Stage_GetNoteType(note) % stage.keys;
+					u8 note_index = note_type % stage.keys;
 					if (note->is_opponent) {
 						note_index += stage.keys;
 					}
-					note_dst.y = Stage_NoteVisualY(note_index) + y - FIXED_DEC(stage.note.size / 2,1);
+					note_dst.y = note_vy + y - FIXED_DEC(stage.note.size / 2,1);
 					note_dst.y += offset;
                 }
                 else
                 {
                     note_dst.y = y - FIXED_DEC(stage.note.size / 2,1);
                     note_dst.y += offset;
-                }			
+                }
 				note_dst.w = note_src.w << FIXED_SHIFT;
 				note_dst.h = note_src.h << FIXED_SHIFT;
 
 				if (stage.prefs.downscroll)
 					note_dst.y = -note_dst.y - note_dst.h;
-				
-				if (back == this->hud)
-					Stage_DrawNote(&note_src, &note_dst, this->hud, &stage.tex_type2);
+
+				if (back == note_hud)
+				{
+					if (Modchart_IsActive())
+						Stage_DrawModchartNote(note_index, &note_src, &note_dst, note_hud, &stage.tex_type2, time);
+					else
+						Stage_DrawNote(&note_src, &note_dst, note_hud, &stage.tex_type2);
+				}
 			}
 			else if (note->type & NOTE_FLAG_MAGIC)
 			{
@@ -2809,63 +3459,68 @@ static void Stage_DrawNotes(boolean back)
 				//Draw note body
 				if (stage.keys == 4)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 128 + ((animf_count & 0x2) * 16);
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 5)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 128 + ((animf_count & 0x2) * 16);
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 6)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 96 + ((animf_count & 0x2) * 16);
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 7)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 96 + ((animf_count & 0x2) * 16);
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 				else if (stage.keys == 9)
 				{
-					note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+					note_src.x = ((note_type % stage.keys) * stage.note.size);
 					note_src.y = 64 + ((animf_count & 0x2) * 16);
 					note_src.w = stage.note.size;
 					note_src.h = stage.note.size;
 				}
 
-				note_dst.x = Stage_NoteVisualX(Stage_GetNoteType(note) % stage.max_keys) - FIXED_DEC(stage.note.size / 2,1);
+				note_dst.x = note_vx - FIXED_DEC(stage.note.size / 2,1);
 				if (back == false)
 				{
-					u8 note_index = Stage_GetNoteType(note) % stage.keys;
+					u8 note_index = note_type % stage.keys;
 					if (note->is_opponent) {
 						note_index += stage.keys;
 					}
-					note_dst.y = Stage_NoteVisualY(note_index) + y - FIXED_DEC(stage.note.size / 2,1);
+					note_dst.y = note_vy + y - FIXED_DEC(stage.note.size / 2,1);
 					note_dst.y += offset;
                 }
                 else
                 {
                     note_dst.y = y - FIXED_DEC(stage.note.size / 2,1);
                     note_dst.y += offset;
-                }			
+                }
 				note_dst.w = note_src.w << FIXED_SHIFT;
 				note_dst.h = note_src.h << FIXED_SHIFT;
 
 				if (stage.prefs.downscroll)
 					note_dst.y = -note_dst.y - note_dst.h;
 
-				if (back == this->hud)
-					Stage_DrawNote(&note_src, &note_dst, this->hud, &stage.tex_type);
+				if (back == note_hud)
+				{
+					if (Modchart_IsActive())
+						Stage_DrawModchartNote(note_index, &note_src, &note_dst, note_hud, &stage.tex_type, time);
+					else
+						Stage_DrawNote(&note_src, &note_dst, note_hud, &stage.tex_type);
+				}
 			}
 			else
 			{
@@ -2874,19 +3529,19 @@ static void Stage_DrawNotes(boolean back)
 					continue;
 
 				//Draw note
-				note_src.x = ((Stage_GetNoteType(note) % stage.keys) * stage.note.size);
+				note_src.x = ((note_type % stage.keys) * stage.note.size);
 				note_src.y = stage.note.size;
 				note_src.w = stage.note.size;
 				note_src.h = stage.note.size;
 
-				note_dst.x = Stage_NoteVisualX(Stage_GetNoteType(note) % stage.max_keys) - FIXED_DEC(stage.note.size / 2,1);
+				note_dst.x = note_vx - FIXED_DEC(stage.note.size / 2,1);
 				if (back == false)
 				{
-					u8 note_index = Stage_GetNoteType(note) % stage.keys;
+					u8 note_index = note_type % stage.keys;
 					if (note->is_opponent) {
 						note_index += stage.keys;
 					}
-					note_dst.y = Stage_NoteVisualY(note_index) + y - FIXED_DEC(stage.note.size / 2,1);
+					note_dst.y = note_vy + y - FIXED_DEC(stage.note.size / 2,1);
 					note_dst.y += offset;
                 }
                 else
@@ -2899,13 +3554,18 @@ static void Stage_DrawNotes(boolean back)
 
 				if (stage.prefs.downscroll)
 					note_dst.y = -note_dst.y - note_dst.h;
-				
-				if (back == this->hud)
-					Stage_DrawNote(&note_src, &note_dst, this->hud, &stage.tex_note);
+
+				if (back == note_hud)
+				{
+					if (Modchart_IsActive())
+						Stage_DrawModchartNote(note_index, &note_src, &note_dst, note_hud, &stage.tex_note, time);
+					else
+						Stage_DrawNote(&note_src, &note_dst, note_hud, &stage.tex_note);
+				}
 			}
 		}
 	}
-	
+
 	//Draw HUD Notes
 	Stage_DrawHUDNotes(back);
 }
@@ -2918,18 +3578,23 @@ static void Stage_TimerGetLength(void)
     const XA_TrackDef1 *track_def1;
     const XA_TrackDef2 *track_def2;
 	const XA_TrackDef3 *track_def3;
+	const XA_TrackDef4 *track_def4;
 
 	if (stage.stage_id >= StageId_1_1 && stage.stage_id <= StageId_3_3)
 	{
 		currentDisc = 1;
 	}
-	if (stage.stage_id >= StageId_4_1 && stage.stage_id <= StageId_4_8)
+	if (stage.stage_id >= StageId_4_1 && stage.stage_id <= StageId_4_10)
 	{
 		currentDisc = 2;
 	}
-	if (stage.stage_id >= StageId_5_1 && stage.stage_id <= StageId_5_6)
+	if (stage.stage_id >= StageId_5_1 && stage.stage_id <= StageId_5_2)
 	{
 		currentDisc = 3;
+	}
+	if (stage.stage_id >= StageId_6_1 && stage.stage_id <= StageId_6_6)
+	{
+		currentDisc = 4;
 	}
     // Select the correct track array based on the current disc
     if (currentDisc == 1) {
@@ -2939,6 +3604,9 @@ static void Stage_TimerGetLength(void)
     }
 	else if (currentDisc == 3) {
         track_def3 = &xa_tracks_disc3[stage.stage_def->music_track];
+    }
+	else if (currentDisc == 4) {
+        track_def4 = &xa_tracks_disc4[stage.stage_def->music_track];
     }
 
     // Calculate the timer length from the track length
@@ -2950,6 +3618,9 @@ static void Stage_TimerGetLength(void)
 	}
 	if (currentDisc == 3) {
 		stage.timerlength = (track_def3->length / 75 / IO_SECT_SIZE) - 1; // Convert in seconds
+	}
+	if (currentDisc == 4) {
+		stage.timerlength = (track_def4->length / 75 / IO_SECT_SIZE) - 1; // Convert in seconds
 	}
 
     // Calculate minutes and seconds
@@ -3021,7 +3692,7 @@ static void Stage_TimerTick(void)
 
 		square_dst.w = square_fill.w << FIXED_SHIFT;
 		Stage_DrawTex(&stage.tex_hud0, &square_fill, &square_dst, stage.bump, stage.camera.hudangle);
-		
+
 		square_dst.w = square_black.w << FIXED_SHIFT;
 		Stage_DrawTexCol(&stage.tex_hud0, &square_black, &square_dst, stage.bump, stage.camera.hudangle,  0,  0,  0);
 	}
@@ -3070,7 +3741,7 @@ static void Stage_OrangeTimerTick(void)
 
 		square_dst.w = square_fill.w << FIXED_SHIFT;
 		Stage_DrawTexCol(&stage.tex_hud0, &square_fill, &square_dst, stage.bump, stage.camera.hudangle, 255 >> 1, 128 >> 1, 0 >> 1);
-		
+
 		square_dst.w = square_black.w << FIXED_SHIFT;
 		Stage_DrawTexCol(&stage.tex_hud0, &square_black, &square_dst, stage.bump, stage.camera.hudangle,  0,  0,  0);
 	}
@@ -3124,17 +3795,17 @@ static void Stage_CountDown(void)
 	special = 0;
 
 	RECT sequence_src = {
-		((sequence + special) % 2) * 100, 
-		((sequence + special) / 2) * 50, 
-		100, 
+		((sequence + special) % 2) * 100,
+		((sequence + special) / 2) * 50,
+		100,
 		50
-		};	
+		};
 	RECT_FIXED sequence_dst = {
-		FIXED_DEC(-85,1) + stage.noteshakex, 
-		FIXED_DEC(-50,1) + stage.noteshakey, 
-		FIXED_DEC(100 * 2,1), 
-		FIXED_DEC(50 * 2,1)};	
-	
+		FIXED_DEC(-85,1) + stage.noteshakex,
+		FIXED_DEC(-50,1) + stage.noteshakey,
+		FIXED_DEC(100 * 2,1),
+		FIXED_DEC(50 * 2,1)};
+
 	if (stage.song_step > -15)
 	Stage_DrawTex(&stage.tex_hude, &sequence_src, &sequence_dst, stage.bump, stage.camera.hudangle);
 }
@@ -3202,21 +3873,97 @@ static void Stage_LoadStage(void)
 	stage.back = stage.stage_def->back();
 }
 
+// Helper function to get week and song from StageId
+static void Stage_GetWeekSongFromId(StageId id, int *week, int *song)
+{
+	// Map StageId to week and song based on the StageId enum
+	// This is a simplified mapping - we should update this based on actual StageId values
+	switch (id) {
+		// Week 1
+		case StageId_1_1: *week = 1; *song = 1; break;
+		case StageId_1_2: *week = 1; *song = 2; break;
+		case StageId_1_3: *week = 1; *song = 3; break;
+		case StageId_1_4: *week = 1; *song = 4; break;
+		
+		// Week 2
+		case StageId_2_1: *week = 2; *song = 1; break;
+		case StageId_2_2: *week = 2; *song = 2; break;
+		case StageId_2_3: *week = 2; *song = 3; break;
+		
+		// Week 3
+		case StageId_3_1: *week = 3; *song = 1; break;
+		case StageId_3_2: *week = 3; *song = 2; break;
+		case StageId_3_3: *week = 3; *song = 3; break;
+		
+		// Week 4
+		case StageId_4_1: *week = 4; *song = 1; break;
+		case StageId_4_2: *week = 4; *song = 2; break;
+		case StageId_4_3: *week = 4; *song = 3; break;
+		case StageId_4_4: *week = 4; *song = 4; break;
+		case StageId_4_5: *week = 4; *song = 5; break;
+		case StageId_4_6: *week = 4; *song = 6; break;
+		case StageId_4_7: *week = 4; *song = 7; break;
+		case StageId_4_8: *week = 4; *song = 8; break;
+		case StageId_4_9: *week = 4; *song = 9; break;
+		case StageId_4_10: *week = 4; *song = 10; break;
+		
+		// Week 5
+		case StageId_5_1: *week = 5; *song = 1; break;
+		case StageId_5_2: *week = 5; *song = 2; break;
+		
+		// Week 6
+		case StageId_6_1: *week = 6; *song = 1; break;
+		case StageId_6_2: *week = 6; *song = 2; break;
+		case StageId_6_3: *week = 6; *song = 3; break;
+		case StageId_6_4: *week = 6; *song = 4; break;
+		case StageId_6_5: *week = 6; *song = 5; break;
+		case StageId_6_6: *week = 6; *song = 6; break;
+		
+		// Default fallback
+		default: *week = 1; *song = 1; break;
+	}
+}
+
+static boolean Stage_FindChartPath(char *path, char diff)
+{
+	const char *name = stage.stage_def->song_name;
+	int week, song;
+
+	if (name == NULL || name[0] == '\0')
+		return false;
+
+	Stage_GetWeekSongFromId(stage.stage_id, &week, &song);
+
+	// PSX CD-ROM records are always uppercase (mkpsxiso uppercases every
+	// name), and the BIOS search is case-sensitive: build the single
+	// canonical all-caps path. No lowercase probing (it can never match
+	// on hardware and only wastes CD seeks).
+	char upper_name[32];
+	size_t i;
+	for (i = 0; i < sizeof(upper_name) - 1 && name[i] != '\0'; i++)
+		upper_name[i] = toupper(name[i]);
+	upper_name[i] = '\0';
+
+	sprintf(path, "\\CHART\\%s\\%d.%d%c.CHT;1", upper_name, week, song, toupper(diff));
+	if (!IO_ExistFile(path))
+		sprintf(path, "\\CHART\\%d.%d%c.CHT;1", week, song, toupper(diff));
+	return IO_ExistFile(path);
+}
+
 static void Stage_LoadChart(void)
 {
  	//Load stage data
- 	char chart_path[64];
+ 	char chart_path[96];
 	CdlFILE chart_file;
- 	//Use standard path convention
- 	sprintf(chart_path, "\\CHART\\%d.%d%c.CHT;1", stage.stage_def->week, stage.stage_def->week_song, "ENH"[stage.stage_diff]);
- 	
+ 	Stage_FindChartPath(chart_path, "ENH"[stage.stage_diff]);
+
  	if (stage.chart_data != NULL)
  		Mem_Free(stage.chart_data);
 	IO_FindFile(&chart_file, chart_path);
  	stage.chart_data = IO_ReadFile(&chart_file);
  	u8 *chart_byte = (u8*)stage.chart_data;
 	size_t chart_size = chart_file.size;
- 	
+
 // Parse chart format. Legacy 32-bit charts use:
    	// [u32 speed_fixed][u16 keys][u8 lanes][u32 note_offset] (11-byte header) or
    	// [u32 speed_fixed][u16 keys][u32 note_offset] (10-byte header).
@@ -3293,7 +4040,7 @@ static void Stage_LoadChart(void)
  	u8 *nchart = Mem_Alloc(lyrics_off + lyric_size);
 	if (lyric_size != 0)
 		memcpy(nchart + lyrics_off, lyric_p, lyric_size);
- 		
+
  	// Copy sections
  	 Section *nsection_p = stage.sections = (Section*)nchart;
  	for (size_t i = 0; i < sections; i++, nsection_p++)
@@ -3308,7 +4055,7 @@ static void Stage_LoadChart(void)
  		else
  			nsection_p->flag = (u16)(sp[4] | (sp[5] << 8));
  	 }
- 
+
  	// Copy notes
  	 Note *nnote_p = stage.notes = (Note*)(nchart + notes_off);
  	for (size_t i = 0; i < notes; i++, nnote_p++)
@@ -3365,42 +4112,72 @@ static void Stage_LoadChart(void)
 			u64 value2_val = 0;
 			for (size_t j = 0; j < field_size; j++)
 				value2_val |= ((u64)ep[field_size * 3 + j]) << (j * 8);
-			nevent_p->value2 = value2_val;
-			if ((nevent_p->event & EVENTS_FLAG_VARIANT) == EVENTS_FLAG_LYRICS)
-			{
-				if (nevent_p->value1 >= lyric_file_off && nevent_p->value1 < chart_size)
-					nevent_p->value1 = (u64)(uintptr_t)(nchart + lyrics_off + (nevent_p->value1 - lyric_file_off));
-				else
-					nevent_p->value1 = (u64)(uintptr_t)"";
-			}
+		nevent_p->value2 = value2_val;
+		// String payloads (baked by funkinchartpak as blob offsets) become
+		// pointers into the reformatted chart. Small integer values (StageId
+		// numbers, PLAYANIM targets, ...) fail the range guard and pass
+		// through untouched.
+		u64 variant = nevent_p->event & EVENTS_FLAG_VARIANT;
+		if (variant == EVENTS_FLAG_LYRICS || variant == EVENTS_FLAG_SUBTITLE ||
+		    variant == EVENTS_FLAG_PLAYANIM)
+		{
+			if (nevent_p->value1 >= lyric_file_off && nevent_p->value1 < chart_size)
+				nevent_p->value1 = (u64)(uintptr_t)(nchart + lyrics_off + (nevent_p->value1 - lyric_file_off));
+			else if (variant == EVENTS_FLAG_LYRICS || variant == EVENTS_FLAG_SUBTITLE)
+				nevent_p->value1 = (u64)(uintptr_t)"";
 		}
+		if (variant == EVENTS_FLAG_CHAR)
+		{
+			if (nevent_p->value2 >= lyric_file_off && nevent_p->value2 < chart_size)
+				nevent_p->value2 = (u64)(uintptr_t)(nchart + lyrics_off + (nevent_p->value2 - lyric_file_off));
+			else
+				nevent_p->value2 = (u64)(uintptr_t)"";
+		}
+		if (variant == EVENTS_FLAG_STAGE)
+		{
+			if (nevent_p->value1 >= lyric_file_off && nevent_p->value1 < chart_size)
+				nevent_p->value1 = (u64)(uintptr_t)(nchart + lyrics_off + (nevent_p->value1 - lyric_file_off));
+		}
+	}
  	}
- 	
+
  	// Finalize
  	stage.num_notes = notes;
 	Note *notes_end = Stage_GetNotesEnd();
 	stage.events_end = stage.events + events_cnt;
   	stage.keys = keys;
-  	stage.max_keys = stage.keys * 2;
-  	stage.lanes = lanes;
- 		
- 	 // Use reformatted chart
- 	 Mem_Free(stage.chart_data);
- 	 stage.chart_data = (IO_Data)nchart;
- 	
+   	stage.max_keys = stage.keys * 2;
+   	stage.lanes = lanes;
+
+//funkinmodchartpak: load baked strum motion for this song slot
+	//(same W.S + difficulty naming as charts: 1.1n.mch). Missing file
+	//means a normal chart with zero overhead.
+	//Only load if the stage definition has hasModchart set.
+	int week, song;
+	Stage_GetWeekSongFromId(stage.stage_id, &week, &song);
+	printf("Loading modchart (auto): song=%s week=%d song=%d diff=%c\n",
+		stage.stage_def->song_name, week, song, "ENH"[stage.stage_diff]);
+	Mem_Free(stage.chart_data);
+  	 stage.chart_data = (IO_Data)nchart;
+	Modchart_Load(stage.stage_def->song_name, week, song, "ENH"[stage.stage_diff]);
+	Modchart_SetStageLanes(stage.keys * 2);
+	printf("After modchart load: active=%d\n", Modchart_IsActive());
+
+ 	 // Reformatted chart already installed before modchart load.
+
  	 // Swap chart
  	 if (stage.prefs.mode == StageMode_Swap)
  	 {
 		for (Note *note = stage.notes; note < notes_end && note->pos != CHART_POS_END; note++)
  			note->is_opponent = !note->is_opponent;
  	 }
- 	 
+
  	 // Count max scores
  	 stage.player_state[0].max_score = 0;
  	 stage.player_state[1].max_score = 0;
 	for (Note *note = stage.notes; note < notes_end && note->pos != CHART_POS_END; note++)
  	 {
- 		 if (note->type & (NOTE_FLAG_SUSTAIN | NOTE_FLAG_MINE | NOTE_FLAG_DANGER | NOTE_FLAG_STATIC | NOTE_FLAG_PHANTOM | NOTE_FLAG_POLICE | NOTE_FLAG_MAGIC))
+ 		 if (note->type & (NOTE_FLAG_SUSTAIN | NOTE_FLAG_MINE | NOTE_FLAG_DANGER | NOTE_FLAG_STATIC | NOTE_FLAG_PHANTOM | NOTE_FLAG_POLICE | NOTE_FLAG_MAGIC | NOTE_FLAG_ALTCHART))
  			 continue;
  		 if (note->is_opponent)
  			 stage.player_state[1].max_score += 35;
@@ -3411,24 +4188,47 @@ static void Stage_LoadChart(void)
  		 stage.max_score = stage.player_state[1].max_score;
  	 else
  		 stage.max_score = stage.player_state[0].max_score;
- 	
+
  	 stage.cur_section = stage.sections;
  	 stage.cur_note = stage.notes;
  	stage.cur_event = stage.events;
-	
+
  	// Use speed from chart header
  	stage.speed = stage.ogspeed = speed_fixed;
- 	 
+
  	 stage.step_crochet = 0;
  	 stage.time_base = 0;
  	 stage.step_base = 0;
+	 stage.song_step = 0;
+	 stage.song_beat = 0;
  	 stage.section_base = stage.cur_section;
 	 Stage_ChangeBPM(stage.cur_section->flag & SECTION_FLAG_BPM_MASK, 0);
 
 
-	char event_path[64];
+	char event_path[128];
 	CdlFILE event_file;
-	sprintf(event_path, "\\CHART\\%d.%dEVENT.CHT;1", stage.stage_def->week, stage.stage_def->week_song);
+	Stage_GetWeekSongFromId(stage.stage_id, &week, &song);
+	
+	// Single canonical all-caps probe (see Stage_FindChartPath).
+	const char *name = stage.stage_def->song_name;
+	if (name != NULL)
+	{
+		char upper_name[32];
+		size_t i;
+		for (i = 0; i < sizeof(upper_name) - 1 && name[i] != '\0'; i++)
+			upper_name[i] = toupper(name[i]);
+		upper_name[i] = '\0';
+
+		// Event files don't have diff character, just "EV"
+		sprintf(event_path, "\\CHART\\%s\\%d.%dEV.CHT;1", upper_name, week, song);
+		if (!IO_ExistFile(event_path))
+			sprintf(event_path, "\\CHART\\%d.%dEV.CHT;1", week, song);
+	}
+	else
+	{
+		event_path[0] = 0;
+	}
+	
 	if (IO_ExistFile(event_path) == true)
 	{
 		if (stage.event_chart_data != NULL)
@@ -3444,7 +4244,7 @@ static void Stage_LoadChart(void)
 		stage.event_cur_event = NULL;
 		stage.event_chart_data = NULL;
 	}
-	
+
 	// Parse external events if present
 	if (stage.event_chart_data != NULL)
 	{
@@ -3561,7 +4361,7 @@ static void Stage_LoadSFX(void)
 	data = IO_ReadFile(&file);
 	Sounds[3] = Audio_LoadVAGData(data, file.size);
 	Mem_Free(data);
-	
+
 	//Load SFX
 	IO_FindFile(&file, "\\SOUNDS\\HITSTAT.VAG;1");
 	data = IO_ReadFile(&file);
@@ -3593,25 +4393,29 @@ static void Stage_LoadMusic(void)
 	{
 		stage.audio_start_pos = 0;
 	}
-	
+
 	//Find music file and begin seeking to it
 	if (stage.stage_id >= StageId_1_1 && stage.stage_id <= StageId_3_3)
 	{
 		Audio_SeekXA_TrackDisc1(stage.stage_def->music_track, stage.audio_start_pos);
 	}
-	if (stage.stage_id >= StageId_4_1 && stage.stage_id <= StageId_4_8)
+	if (stage.stage_id >= StageId_4_1 && stage.stage_id <= StageId_4_10)
 	{
 		Audio_SeekXA_TrackDisc2(stage.stage_def->music_track, stage.audio_start_pos);
 	}
-	if (stage.stage_id >= StageId_5_1 && stage.stage_id <= StageId_5_6)
+	if (stage.stage_id >= StageId_5_1 && stage.stage_id <= StageId_5_2)
 	{
 		Audio_SeekXA_TrackDisc3(stage.stage_def->music_track, stage.audio_start_pos);
+	}
+	if (stage.stage_id >= StageId_6_1 && stage.stage_id <= StageId_6_6)
+	{
+		Audio_SeekXA_TrackDisc4(stage.stage_def->music_track, stage.audio_start_pos);
 	}
 	if (stage.stage_id >= StageId_Max && stage.stage_id <= StageId_Max)
 	{
-		Audio_SeekXA_TrackDisc3(stage.stage_def->music_track, stage.audio_start_pos);
+		Audio_SeekXA_TrackDisc4(stage.stage_def->music_track, stage.audio_start_pos);
 	}
-	
+
 	//Initialize music state
 	stage.intro = true;
 	stage.note_scroll = FIXED_DEC(-5 * 6 * 12,1);
@@ -3619,7 +4423,7 @@ static void Stage_LoadMusic(void)
 	stage.interp_time = 0;
 	stage.interp_ms = 0;
 	stage.interp_speed = 0;
-	
+
 	//Offset sing ends again
 	if (stage.player != NULL)
 		stage.player->sing_end += stage.note_scroll;
@@ -3635,7 +4439,8 @@ static void Stage_LoadMusic(void)
 
 static void Stage_ConfigureNoteLayout(void)
 {
-	switch (stage.keys)
+	u16 keys = stage.keys ? stage.keys : 4;
+	switch (keys)
 	{
 		case 5: stage.note.x = note_x5k_normal; note_anims = note_anims5k; note_key = note_key5k; stage.note.size = 32; break;
 		case 6: stage.note.x = note_x6k_normal; note_anims = note_anims6k; note_key = note_key6k; stage.note.size = 24; break;
@@ -3644,8 +4449,10 @@ static void Stage_ConfigureNoteLayout(void)
 		case 4:
 		default: stage.note.x = note_x4k_normal; note_anims = note_anims4k; note_key = note_key4k; stage.note.size = 32; break;
 	}
+	if (!stage.keys)
+		stage.keys = 4;
 	// Rotten Smoothie middle section - 1312 to 1824: centered BF, hidden opponent
-	if (stage.stage_id == StageId_5_2 && stage.prefs.mode != StageMode_2P && stage.song_step >= 1312 && stage.song_step <= 1824)
+	if (stage.stage_id == StageId_6_2 && stage.prefs.mode != StageMode_2P && stage.song_step >= 1312 && stage.song_step <= 1824)
 	{
 		switch (stage.keys)
 		{
@@ -3685,10 +4492,7 @@ static void Stage_ConfigureNoteLayout(void)
 
 	for (int i = 0; i < stage.keys; i++)
 	{
-		if (stage.prefs.downscroll)
-			stage.note.y[i + stage.keys] = FIXED_DEC(32 - SCREEN_HEIGHT2, 1);
-		else
-			stage.note.y[i + stage.keys] = FIXED_DEC(32 - SCREEN_HEIGHT2, 1);
+		stage.note.y[i + stage.keys] = FIXED_DEC(32 - SCREEN_HEIGHT2, 1);
 	}
 	// Apply universal back offset to stage.note positions - only when player hud==false, only notex/notey
 	for (int i = 0; i < stage.keys * 2; i++) {
@@ -3720,13 +4524,13 @@ static void Stage_LoadState(void)
 	Stage_TimerGetLength();
 	//Initialize stage state
 	stage.flag = STAGE_FLAG_VOCAL_ACTIVE;
-	
+
 	stage.gf_speed = 1 << 2;
-	
+
 	drain = 0;
-	
+
 	stage.state = StageState_Play;
-	
+
 	if (stage.prefs.mode == StageMode_Swap)
 	{
 		stage.player_state[0].character = stage.opponent;
@@ -3743,7 +4547,7 @@ static void Stage_LoadState(void)
 		memset(stage.player_state[i].arrow_hitan, 0, sizeof(stage.player_state[i].arrow_hitan));
 		bg_note_offset_x[i] = 0;
 		bg_note_offset_y[i] = 0;
-		
+
 		stage.player_state[i].health = 10000;
 		stage.player_state[i].combo = 0;
 		soundcooldown = 0;
@@ -3761,9 +4565,9 @@ static void Stage_LoadState(void)
 		strcpy(stage.player_state[i].accuracy_text, "Accuracy: ?");
 		strcpy(stage.player_state[i].miss_text, "Misses: 0");
 		strcpy(stage.player_state[i].score_text, "Score: ?");
-		
+
 		stage.player_state[i].pad_held = stage.player_state[i].pad_press = 0;
-		
+
 		//Initialize boolean back logic fields
 		stage.player_state[i].visible = true;
 		stage.player_state[i].hud = true;
@@ -3936,31 +4740,16 @@ static void Stage_PerformMidSwap(StageId target, u8 load_flags, boolean keep_sta
 		stage.player_state[0].character = stage.player;
 		stage.player_state[1].character = stage.opponent;
 	}
-	
+
 	// Ensure player_state character pointers are valid
 	if (stage.player_state[0].character == NULL)
 		stage.player_state[0].character = stage.player; // Fallback to player if opponent is NULL
 	if (stage.player_state[1].character == NULL)
 		stage.player_state[1].character = stage.opponent; // Fallback to opponent if player is NULL
 
-	// Recalculate camera target to avoid a sudden snap
+	// Recalculate camera target to avoid a sudden snap, including GF focus.
 	if (stage.cur_section != NULL)
-	{
-		if (stage.cur_section->flag & SECTION_FLAG_OPPFOCUS)
-		{
-			if (stage.opponent != NULL)
-				Stage_FocusCharacter(stage.opponent);
-			else if (stage.player != NULL)
-				Stage_FocusCharacter(stage.player); // Fallback to player if opponent is NULL
-		}
-		else
-		{
-			if (stage.player != NULL)
-				Stage_FocusCharacter(stage.player);
-			else if (stage.opponent != NULL)
-				Stage_FocusCharacter(stage.opponent); // Fallback to opponent if player is NULL
-		}
-	}
+		Stage_FocusCharacter(Stage_GetSectionFocusCharacter());
 
 	if (keep_stage_id)
 	{
@@ -3969,6 +4758,10 @@ static void Stage_PerformMidSwap(StageId target, u8 load_flags, boolean keep_sta
 	}
 
 	IO_EndAssetBatch(true);
+
+	//Texture streaming removed entirely — packed TIMs inflate transiently
+	//via LZ4 on every texture switch with no cache between frames.
+	//Gfx_ArcStreamPreloadAll();
 
 	// Do not reload music or chart here to keep timing continuous
 	(void)restart_music;
@@ -4064,7 +4857,18 @@ void Stage_Load(StageId id, StageDiff difficulty, boolean story)
 	stage.bluenotes = false;
 	stage.bluenotes_ready = false;
 	stage.bluemode = false;
+	if (stage.keys == 6 || stage.keys == 7)
+		stage.note.size = 24;
+	else if (stage.keys == 9)
+		stage.note.size = 16;
+	else
+		stage.note.size = 32;
+	stage.song_step = 0;
+	stage.song_beat = 0;
 	stage.str_cleanup_notes = false;
+
+	//Unload any previous modchart before loading new stage
+	Modchart_Unload();
 
 	//Fresh VRAM map for this song: HUD, stage, characters and ARCs re-mark
 	//themselves as they load, so auto ghost/trail atlases avoid them
@@ -4077,14 +4881,15 @@ void Stage_Load(StageId id, StageDiff difficulty, boolean story)
 
 	// Persist music/flow state for this song
 	if (id >= StageId_1_1 && id <= StageId_3_3) stage.music_disc_active = 1; else
-	if (id >= StageId_4_1 && id <= StageId_4_8) stage.music_disc_active = 2; else
-	if (id >= StageId_5_1 && id <= StageId_5_6) stage.music_disc_active = 3;
+	if (id >= StageId_4_1 && id <= StageId_4_10) stage.music_disc_active = 2; else
+	if (id >= StageId_5_1 && id <= StageId_5_2) stage.music_disc_active = 3; else
+	if (id >= StageId_6_1 && id <= StageId_6_6) stage.music_disc_active = 4;
 	stage.music_track_active = stage.stage_def->music_track;
 	stage.music_channel_active = stage.stage_def->music_channel;
 	stage.next_stage_active = stage.stage_def->next_stage;
 	stage.next_load_active = stage.stage_def->next_load;
-	
-	if (stage.stage_id == StageId_5_2)
+
+	if (stage.stage_id == StageId_6_2)
 	{
 		IO_FindFile(&stage.str_grace_lba, "\\STR\\GRACE.STR;1");
 		// Grace does not need a miss STR
@@ -4113,11 +4918,11 @@ void Stage_Load(StageId id, StageDiff difficulty, boolean story)
 
     // Check movies
 	Str_CanPlayDef();
-	
+
 	// Don't play movie if you are retrying the song
     // if (stage.trans != StageTrans_Reload)
     //     Str_CanPlayDef();
-	
+
 	//Load HUD textures
 	if (stage.stage_def->tim)
 	{
@@ -4130,19 +4935,25 @@ void Stage_Load(StageId id, StageDiff difficulty, boolean story)
 		Gfx_LoadTex(&stage.tex_hud1, IO_Read("\\STAGE\\GRID0.TIM;1"), GFX_LOADTEX_FREE);
 		Gfx_LoadTex(&stage.tex_hude, IO_Read("\\STAGE\\HUDE.TIM;1"), GFX_LOADTEX_FREE);
 	}
-	else if (stage.stage_id == StageId_5_1)
+	if (stage.stage_id >= StageId_4_9 && stage.stage_id <= StageId_5_2)
+	{
+		Gfx_LoadTex(&stage.tex_hud0, IO_Read("\\STAGE\\HUD0.TIM;1"), GFX_LOADTEX_FREE);
+		Gfx_LoadTex(&stage.tex_hud1, IO_Read("\\STAGE\\GRID2.TIM;1"), GFX_LOADTEX_FREE);
+		Gfx_LoadTex(&stage.tex_hude, IO_Read("\\STAGE\\HUDE.TIM;1"), GFX_LOADTEX_FREE);
+	}
+	else if (stage.stage_id == StageId_6_1)
 	{
 		Gfx_LoadTex(&stage.tex_hud0, IO_Read("\\STAGE\\HUD0.TIM;1"), GFX_LOADTEX_FREE);
 		Gfx_LoadTex(&stage.tex_hud1, IO_Read("\\STAGE\\GRID0.TIM;1"), GFX_LOADTEX_FREE);
 		Gfx_LoadTex(&stage.tex_hude, IO_Read("\\STAGE\\HUDE.TIM;1"), GFX_LOADTEX_FREE);
 	}
-	else if (stage.stage_id == StageId_5_2)
+	else if (stage.stage_id == StageId_6_2)
 	{
 		Gfx_LoadTex(&stage.tex_hud0, IO_Read("\\STAGE\\HUD0.TIM;1"), GFX_LOADTEX_FREE);
 		Gfx_LoadTex(&stage.tex_hud1, IO_Read("\\STAGE\\GRID1.TIM;1"), GFX_LOADTEX_FREE);
 		Gfx_LoadTex(&stage.tex_hude, IO_Read("\\STAGE\\HUDE.TIM;1"), GFX_LOADTEX_FREE);
 	}
-	else if (stage.stage_id >= StageId_5_3 && stage.stage_id <= StageId_5_6)
+	else if (stage.stage_id >= StageId_6_3 && stage.stage_id <= StageId_6_6)
 	{
 		Gfx_LoadTex(&stage.tex_hud0, IO_Read("\\STAGE\\HUD0.TIM;1"), GFX_LOADTEX_FREE);
 		Gfx_LoadTex(&stage.tex_hud1, IO_Read("\\STAGE\\GRID0.TIM;1"), GFX_LOADTEX_FREE);
@@ -4154,14 +4965,14 @@ void Stage_Load(StageId id, StageDiff difficulty, boolean story)
 		Gfx_LoadTex(&stage.tex_hud1, IO_Read(stage.stage_id == StageId_Max ? "\\STAGE\\GRID2.TIM;1" : "\\STAGE\\GRID0.TIM;1"), GFX_LOADTEX_FREE);
 		Gfx_LoadTex(&stage.tex_hude, IO_Read("\\STAGE\\HUDE.TIM;1"), GFX_LOADTEX_FREE);
 	}
-	
-	
+
+
 	//Load stage background
 	Stage_LoadStage();
 
 	//Load SFX
 	Stage_LoadSFX();
-	
+
 	//Load Events
 	Load_Events();
 
@@ -4176,10 +4987,10 @@ void Stage_Load(StageId id, StageDiff difficulty, boolean story)
 	Stage_LoadOpponent();
 	Stage_LoadOpponent2();
 	Stage_LoadGirlfriend();
-	
+
 	//Load stage chart
 	Stage_LoadChart();
-	
+
 	char type_text[32];
 	char type2_text[32];
 
@@ -4202,39 +5013,36 @@ void Stage_Load(StageId id, StageDiff difficulty, boolean story)
 			Gfx_LoadTex(&stage.tex_static, IO_Read("\\STAGE\\STATIC.TIM;1"), GFX_LOADTEX_FREE);
 		}
 	}
-	
+
 	//Initialize stage state
 	stage.story = story;
-	
+
 	Stage_LoadState();
-	
-	//Initialize camera
-	if (stage.cur_section->flag & SECTION_FLAG_OPPFOCUS)
-		Stage_FocusCharacter(stage.opponent);
-	else
-		Stage_FocusCharacter(stage.player);
+
+	//Initialize camera using the packed BF/Dad/GF focus state.
+	Stage_FocusCharacter(Stage_GetSectionFocusCharacter());
 
 	//Reset Rotations
 	stage.camera.ta = 0;
 	stage.camera.hudta = 0;
-	
+
 	//Initialize Camera
 	stage.camera.speed = FIXED_DEC(5,100);
 	stage.camera.force = false;
-	
+
 	stage.camera.x = stage.camera.tx;
 	stage.camera.y = stage.camera.ty;
 	stage.camera.zoom = stage.camera.tz;
 	stage.camera.angle = stage.camera.ta;
 	stage.camera.hudangle = stage.camera.hudta;
-	
+
 	stage.camera.offset.x = stage.stage_def->offset_x;
 	stage.camera.offset.y = stage.stage_def->offset_y;
 	stage.camera.offset.zoom = stage.stage_def->offset_zoom;
-	
+
 	stage.bump = FIXED_UNIT;
 	stage.sbump = FIXED_UNIT;
-	
+
 	//Initialize icon bounce tweens to identity
 	for (u8 i = 0; i < 2; i++)
 	{
@@ -4243,23 +5051,27 @@ void Stage_Load(StageId id, StageDiff difficulty, boolean story)
 		Tween_InitWithValue(&stage.icon_bounce[i].angle_tween, 0, 0, 1, EASING_QUAD_OUT, 0);
 		stage.icon_bounce[i].angle = 0;
 	}
-	
+
 	//Initialize stage according to mode
 	stage.note_swap = (stage.prefs.mode == StageMode_Swap) ? 4 : 0;
-	
+
 	//Load music
 	stage.note_scroll = 0;
 	Stage_LoadMusic();
 
 	//Load Psych events
 	Events_Load();
-	
+
 	//Init scroll freeze and maxima state
 	stage.scroll_freeze_until = 0;
 	stage.maxima_action = 0;
-	
+
 	//Test offset
 	stage.offset = 0;
+
+	//Texture streaming removed entirely — packed TIMs inflate transiently
+	//via LZ4 on every texture switch with no cache between frames.
+	//Gfx_ArcStreamPreloadAll();
 }
 
 void Stage_Unload(void)
@@ -4267,21 +5079,24 @@ void Stage_Unload(void)
 	//Disable net mode to not break the game
 	if (stage.prefs.mode >= StageMode_Net1)
 		stage.prefs.mode = StageMode_Normal;
-	
+
 	//Unload stage background
 	if (stage.back != NULL)
 		stage.back->free(stage.back);
 	stage.back = NULL;
-	
+
 	//Unload stage data
 	Mem_Free(stage.chart_data);
 	stage.chart_data = NULL;
-	
+
+	//funkinmodchartpak: free baked strum motion
+	Modchart_Unload();
+
 	//Free objects
 	ObjectList_Free(&stage.objlist_splash);
 	ObjectList_Free(&stage.objlist_fg);
 	ObjectList_Free(&stage.objlist_bg);
-	
+
 	//Free characters
 	Character_Free(stage.player);
 	stage.player = NULL;
@@ -4294,7 +5109,9 @@ void Stage_Unload(void)
 	Character_Free(stage.gf);
 	stage.gf = NULL;
 
-
+	//Clear inflate cache: all character/stage ARCs are gone, their
+	//compressed blobs would dangle.
+	Gfx_FlushInflateCache();
 }
 
 static boolean Stage_NextLoad(void)
@@ -4316,11 +5133,11 @@ static boolean Stage_NextLoad(void)
 
 		//Check movies
 		Str_CanPlayDef();
-		
+
 		//Load stage background
 		if (load & STAGE_LOAD_STAGE)
 			Stage_LoadStage();
-		
+
 		//Load characters
 		if (load & STAGE_LOAD_PLAYER)
 		{
@@ -4337,7 +5154,7 @@ static boolean Stage_NextLoad(void)
 			Character_Free(stage.player);
 			stage.player = NULL;
 		}
-		
+
 		if (load & STAGE_LOAD_PLAYER2)
 		{
 			Stage_LoadPlayer2();
@@ -4353,7 +5170,7 @@ static boolean Stage_NextLoad(void)
 			Character_Free(stage.player2);
 			stage.player2 = NULL;
 		}
-		
+
 		if (load & STAGE_LOAD_OPPONENT)
 		{
 			Stage_LoadOpponent();
@@ -4369,7 +5186,7 @@ static boolean Stage_NextLoad(void)
 			Character_Free(stage.opponent);
 			stage.opponent = NULL;
 		}
-		
+
 		if (load & STAGE_LOAD_OPPONENT2)
 		{
 			Stage_LoadOpponent2();
@@ -4385,7 +5202,7 @@ static boolean Stage_NextLoad(void)
 			Character_Free(stage.opponent2);
 			stage.opponent2 = NULL;
 		}
-		
+
 		if (load & STAGE_LOAD_GIRLFRIEND)
 		{
 			Stage_LoadGirlfriend();
@@ -4401,19 +5218,19 @@ static boolean Stage_NextLoad(void)
 			Character_Free(stage.gf);
 			stage.gf = NULL;
 		}
-		
+
 		//Load stage chart
 		Stage_LoadChart();
-		
+
 		//Initialize stage state
 		Stage_LoadState();
-		
+
 		//Load music
 		Stage_LoadMusic();
-		
+
 		//Load Psych events
 		Events_Load();
-		
+
 		//Reset timer
 		Timer_Reset();
 		return true;
@@ -4431,13 +5248,17 @@ static void Stage_DeadRetryMusic(void)
 	{
 		currentDisc = 1;
 	}
-	if (stage.stage_id >= StageId_4_1 && stage.stage_id <= StageId_4_8)
+	if (stage.stage_id >= StageId_4_1 && stage.stage_id <= StageId_4_10)
 	{
 		currentDisc = 2;
 	}
-	if (stage.stage_id >= StageId_5_1 && stage.stage_id <= StageId_5_6)
+	if (stage.stage_id >= StageId_5_1 && stage.stage_id <= StageId_5_2)
 	{
 		currentDisc = 3;
+	}
+	if (stage.stage_id >= StageId_6_1 && stage.stage_id <= StageId_6_6)
+	{
+		currentDisc = 4;
 	}
 	if (stage.stage_id >= StageId_Max && stage.stage_id <= StageId_Max)
 	{
@@ -4455,13 +5276,17 @@ static void Stage_DeadRetryMusic(void)
 		stage.state = StageState_DeadRetry;
 		Audio_PlayXA_TrackDisc3(XA_GameOver_Disc3, 0x40, 1, true, 0);
 	}
+	if (currentDisc == 4) {
+		stage.state = StageState_DeadRetry;
+		Audio_PlayXA_TrackDisc4(XA_GameOver_Disc4, 0x40, 1, true, 0);
+	}
 }
 
 void Stage_Tick(void)
 {
 	SeamLoad:;
 	Note *notes_end = Stage_GetNotesEnd();
-	
+
 	//Tick transition
 	//Return to menu when start is pressed
 
@@ -4498,7 +5323,7 @@ void Stage_Tick(void)
 		stage.trans = StageTrans_Menu;
 		Trans_Start();
 	}
-	
+
 	if (inctimer)
 		deadtimer ++;
 
@@ -4518,7 +5343,7 @@ void Stage_Tick(void)
 				Stage_Unload();
 				CheckCurrentDisc();
 				LoadScr_Start();
-		
+
 				if (stage.story)
 				{
 					Menu_Load(MenuPage_Story);
@@ -4527,15 +5352,15 @@ void Stage_Tick(void)
 				{
 					Menu_Load(MenuPage_Freeplay);
 				}
-				
+
 				LoadScr_End();
-				
+
 				gameloop = GameLoop_Menu;
 				return;
 			case StageTrans_NextSong:
 				//Load next song
 				Stage_Unload();
-				
+
 				LoadScr_Start();
 				Stage_Load(stage.stage_def->next_stage, stage.stage_diff, stage.story);
 				LoadScr_End();
@@ -4543,7 +5368,7 @@ void Stage_Tick(void)
 			case StageTrans_Reload:
 				//Reload song
 				Stage_Unload();
-				
+
 				LoadScr_Start();
 				// Restart should load the original song requested at menu time, not any swapped state
 				Stage_Load(stage.original_stage_id, stage.original_stage_diff, stage.original_story);
@@ -4551,7 +5376,7 @@ void Stage_Tick(void)
 				break;
 		}
 	}
-	
+
     // Process deferred character swap from chart events
     if (g_pendingCharSwap.new_char != NULL && !stage.movie_is_playing)
     {
@@ -4587,46 +5412,27 @@ void Stage_Tick(void)
     // Per-frame note layout (instant, works mid-cutscene) - must be before any early returns
     if (gameloop == GameLoop_Stage && stage.state == StageState_Play)
     {
-        if (stage.stage_id == StageId_5_2 && stage.prefs.mode == StageMode_2P)
+        if (stage.stage_id == StageId_6_2 && stage.prefs.mode == StageMode_2P)
         {
             // 2P: force normal, no middle
-            if (opponentNotesEnabled == 0 || stage.note.x == note_x4k_rotten_smoothie_middle || stage.note.x == note_x5k_rotten_smoothie_middle || stage.note.x == note_x6k_rotten_smoothie_middle || stage.note.x == note_x7k_rotten_smoothie_middle || stage.note.x == note_x9k_rotten_smoothie_middle)
+            if (opponentNotesEnabled == 0)
             {
                 Stage_ConfigureNoteLayout();
                 Stage_SnapNoteVisualOffsets();
                 opponentNotesEnabled = 1;
             }
         }
-        else if (stage.stage_id == StageId_5_2 && stage.prefs.mode != StageMode_2P)
+        else if (stage.stage_id == StageId_6_2 && stage.prefs.mode != StageMode_2P)
         {
             boolean in_middle = (stage.song_step >= 1312 && stage.song_step <= 1824);
             if (in_middle)
             {
-                boolean need_switch = false;
-                switch (stage.keys)
+                if (opponentNotesEnabled != 0)
                 {
-                    case 4: if (stage.note.x != note_x4k_rotten_smoothie_middle && stage.note.x != universal_note_x_buf) need_switch = true; break;
-                    case 5: if (stage.note.x != note_x5k_rotten_smoothie_middle && stage.note.x != universal_note_x_buf) need_switch = true; break;
-                    case 6: if (stage.note.x != note_x6k_rotten_smoothie_middle && stage.note.x != universal_note_x_buf) need_switch = true; break;
-                    case 7: if (stage.note.x != note_x7k_rotten_smoothie_middle && stage.note.x != universal_note_x_buf) need_switch = true; break;
-                    case 9: if (stage.note.x != note_x9k_rotten_smoothie_middle && stage.note.x != universal_note_x_buf) need_switch = true; break;
-                    default: break;
-                }
-                if (need_switch) {
-                    switch (stage.keys)
-                    {
-                        case 4: stage.note.x = note_x4k_rotten_smoothie_middle; break;
-                        case 5: stage.note.x = note_x5k_rotten_smoothie_middle; break;
-                        case 6: stage.note.x = note_x6k_rotten_smoothie_middle; break;
-                        case 7: stage.note.x = note_x7k_rotten_smoothie_middle; break;
-                        case 9: stage.note.x = note_x9k_rotten_smoothie_middle; break;
-                        default: break;
-                    }
-                    for (int i = 0; i < stage.keys * 2; i++) { int p = (i < stage.keys) ? 0 : 1; if (!stage.player_state[p].hud) universal_note_x_buf[i] = stage.note.x[i] + universal_back_x; else universal_note_x_buf[i] = stage.note.x[i]; }
-                    stage.note.x = universal_note_x_buf;
+                    Stage_ConfigureNoteLayout();
                     Stage_SnapNoteVisualOffsets();
+                    opponentNotesEnabled = 0;
                 }
-                opponentNotesEnabled = 0;
             }
             else
             {
@@ -4714,23 +5520,27 @@ void Stage_Tick(void)
 	{
 		case StageState_Play:
 		{
-			if (stage.stage_id >= StageId_1_1 && stage.stage_id <= StageId_3_3)
-			{
-				currentDisc = 1;
-			}
-			if (stage.stage_id >= StageId_4_1 && stage.stage_id <= StageId_4_8)
-			{
-				currentDisc = 2;
-			}
-			if (stage.stage_id >= StageId_5_1 && stage.stage_id <= StageId_5_6)
-			{
-				currentDisc = 3;
-			}
+	if (stage.stage_id >= StageId_1_1 && stage.stage_id <= StageId_3_3)
+	{
+		currentDisc = 1;
+	}
+	if (stage.stage_id >= StageId_4_1 && stage.stage_id <= StageId_4_10)
+	{
+		currentDisc = 2;
+	}
+	if (stage.stage_id >= StageId_5_1 && stage.stage_id <= StageId_5_2)
+	{
+		currentDisc = 3;
+	}
+	if (stage.stage_id >= StageId_6_1 && stage.stage_id <= StageId_6_6)
+	{
+		currentDisc = 4;
+	}
 			if (stage.stage_id >= StageId_Max && stage.stage_id <= StageId_Max)
 			{
 				currentDisc = 4;
 			}
-			
+
 			if ((stage.stage_id == StageId_Temp)) //PLACEHOLDER
 			{
 				stage.flash = FIXED_DEC(255,1);
@@ -4747,7 +5557,7 @@ void Stage_Tick(void)
 						stage.flash -= FIXED_MUL(stage.flashspd, timer_dt);
 				}
 			}
-			
+
 			if (stage.stage_id == StageId_Max)
 			{
 				if (stage.paused)
@@ -4762,37 +5572,37 @@ void Stage_Tick(void)
 							break;
 					}
 				}
-				
+
 				if (stage.prefs.debug)
 				{
 					#ifdef ENABLE_DEBUG
 					Debug_Tick();
 					#endif
 				}
-				
+
 				{
 					// char debug_text[32];
 					// sprintf(debug_text, "step %d, beat %d", stage.song_step, stage.song_beat);
 					// fonts.font_cdr.draw(&fonts.font_cdr, debug_text, (gameloop == GameLoop_Stage) ? FIXED_DEC(-SCREEN_WIDTH2 + 10,1) : 10, (gameloop == GameLoop_Stage) ? FIXED_DEC(-SCREEN_HEIGHT2 + 20,1) : 20, FontAlign_Left);
 				}
-				
+
 				if(stage.song_step > 128)
 				{
 					Events_DrawLyrics();
-					
+
 					//Tick note splashes
 					ObjectList_Tick(&stage.objlist_splash);
-						
+
 					//Draw stage notes
 					Stage_DrawNotes(true);
-					
+
 					if (hudEnabled == 1 && stage.song_step < 3888)
 					{
 						//Draw score
 						for (int i = 0; i < ((stage.prefs.mode == StageMode_2P) ? 2 : 1); i++)
 						{
 							PlayerState *this = &stage.player_state[i];
-									
+
 							//Get string representing number
 							if (this->refresh_score)
 							{
@@ -4802,11 +5612,11 @@ void Stage_Tick(void)
 									strcpy(this->score_text, "Score: ?");
 								this->refresh_score = false;
 							}
-										
+
 								//Draw text
 								stage.font_cdr.draw(&stage.font_cdr,
 									this->score_text,
-									((stage.prefs.mode == StageMode_2P && i == 0) ? FIXED_DEC(10,1) : FIXED_DEC(-130,1)) + stage.noteshakex, 
+									((stage.prefs.mode == StageMode_2P && i == 0) ? FIXED_DEC(10,1) : FIXED_DEC(-130,1)) + stage.noteshakex,
 									((stage.prefs.downscroll) ? FIXED_DEC(-88,1) : FIXED_DEC(98,1)) + stage.noteshakey,
 									FontAlign_Left
 								);
@@ -4816,7 +5626,7 @@ void Stage_Tick(void)
 						for (u8 i = 0; i < ((stage.prefs.mode == StageMode_2P) ? 2 : 1); i++)
 						{
 							PlayerState *this = &stage.player_state[i];
-									
+
 							//Get string representing number
 							if (this->refresh_miss)
 							{
@@ -4826,11 +5636,11 @@ void Stage_Tick(void)
 									strcpy(this->miss_text, "Misses: 0");
 								this->refresh_miss = false;
 							}
-										
+
 								//Draw text
 								stage.font_cdr.draw(&stage.font_cdr,
 									this->miss_text,
-									((stage.prefs.mode == StageMode_2P && i == 0) ? FIXED_DEC(90,1) : FIXED_DEC(-50,1)) + stage.noteshakex, 
+									((stage.prefs.mode == StageMode_2P && i == 0) ? FIXED_DEC(90,1) : FIXED_DEC(-50,1)) + stage.noteshakex,
 									((stage.prefs.downscroll) ? FIXED_DEC(-88,1) : FIXED_DEC(98,1)) + stage.noteshakey,
 									FontAlign_Left
 								);
@@ -4884,7 +5694,7 @@ void Stage_Tick(void)
 
 						else
 							fc = 2;
-								
+
 						//Get string representing number
 						if (this->refresh_accuracy)
 						{
@@ -4899,25 +5709,25 @@ void Stage_Tick(void)
 								strcpy(this->accuracy_text, "Accuracy: ?");
 							this->refresh_accuracy = false;
 						}
-									
+
 							//Draw text
 							stage.font_cdr.draw(&stage.font_cdr,
 								this->accuracy_text,
-								FIXED_DEC(15,1) + stage.noteshakex, 
+								FIXED_DEC(15,1) + stage.noteshakex,
 								((stage.prefs.downscroll) ? FIXED_DEC(-87,1) : FIXED_DEC(98,1)) + stage.noteshakey,
 								FontAlign_Left
 							);
 						}
 					}
 				}
-				
+
 				//Draw stage hud elements
 				if (stage.back->draw_hud != NULL)
 					stage.back->draw_hud(stage.back);
-				
+
 				if (stage.startscreen > 0)
 					Stage_DrawStartScreen();
-				
+
 				Static_tick();
 			}
 			else
@@ -4934,45 +5744,45 @@ void Stage_Tick(void)
 							break;
 					}
 				}
-				
+
 				if (stage.prefs.debug)
 				{
 					#ifdef ENABLE_DEBUG
 					Debug_Tick();
 					#endif
 				}
-				
+
 				{
 					// char debug_text[32];
 					// sprintf(debug_text, "step %d, beat %d", stage.song_step, stage.song_beat);
 					// fonts.font_cdr.draw(&fonts.font_cdr, debug_text, (gameloop == GameLoop_Stage) ? FIXED_DEC(-SCREEN_WIDTH2 + 10,1) : 10, (gameloop == GameLoop_Stage) ? FIXED_DEC(-SCREEN_HEIGHT2 + 20,1) : 20, FontAlign_Left);
 				}
-				
+
 				//Draw stage hud elements
 				if (stage.back->draw_hud != NULL)
 					stage.back->draw_hud(stage.back);
-				
+
 				if (stage.startscreen > 0)
 					Stage_DrawStartScreen();
-				
+
 				Static_tick();
-				
+
 				Events_DrawLyrics();
-				
+
 				//Tick note splashes
 				if (!Stage_UsesCustomNoteDraw())
 					ObjectList_Tick(&stage.objlist_splash);
-					
+
 				//Draw stage notes
 				Stage_DrawNotes(true);
-				
+
 				if (hudEnabled == 1)
 				{
 					//Draw score
 					for (int i = 0; i < ((stage.prefs.mode == StageMode_2P) ? 2 : 1); i++)
 					{
 						PlayerState *this = &stage.player_state[i];
-								
+
 						//Get string representing number
 						if (this->refresh_score)
 						{
@@ -4982,11 +5792,11 @@ void Stage_Tick(void)
 								strcpy(this->score_text, "Score: ?");
 							this->refresh_score = false;
 						}
-									
+
 							//Draw text
 							stage.font_cdr.draw(&stage.font_cdr,
 								this->score_text,
-								((stage.prefs.mode == StageMode_2P && i == 0) ? FIXED_DEC(10,1) : FIXED_DEC(-130,1)) + stage.noteshakex, 
+								((stage.prefs.mode == StageMode_2P && i == 0) ? FIXED_DEC(10,1) : FIXED_DEC(-130,1)) + stage.noteshakex,
 								((stage.prefs.downscroll) ? FIXED_DEC(-88,1) : FIXED_DEC(98,1)) + stage.noteshakey,
 								FontAlign_Left
 							);
@@ -4996,7 +5806,7 @@ void Stage_Tick(void)
 					for (u8 i = 0; i < ((stage.prefs.mode == StageMode_2P) ? 2 : 1); i++)
 					{
 						PlayerState *this = &stage.player_state[i];
-								
+
 						//Get string representing number
 						if (this->refresh_miss)
 						{
@@ -5006,11 +5816,11 @@ void Stage_Tick(void)
 								strcpy(this->miss_text, "Misses: 0");
 							this->refresh_miss = false;
 						}
-									
+
 							//Draw miss
 							stage.font_cdr.draw(&stage.font_cdr,
 								this->miss_text,
-								((stage.prefs.mode == StageMode_2P && i == 0) ? FIXED_DEC(90,1) : FIXED_DEC(-50,1)) + stage.noteshakex, 
+								((stage.prefs.mode == StageMode_2P && i == 0) ? FIXED_DEC(90,1) : FIXED_DEC(-50,1)) + stage.noteshakex,
 								((stage.prefs.downscroll) ? FIXED_DEC(-88,1) : FIXED_DEC(98,1)) + stage.noteshakey,
 								FontAlign_Left
 							);
@@ -5064,7 +5874,7 @@ void Stage_Tick(void)
 
 					else
 						fc = 2;
-							
+
 					//Get string representing number
 					if (this->refresh_accuracy)
 					{
@@ -5079,18 +5889,18 @@ void Stage_Tick(void)
 							strcpy(this->accuracy_text, "Accuracy: ?");
 						this->refresh_accuracy = false;
 					}
-								
+
 						//Draw text
 						stage.font_cdr.draw(&stage.font_cdr,
 							this->accuracy_text,
-							FIXED_DEC(15,1) + stage.noteshakex, 
+							FIXED_DEC(15,1) + stage.noteshakex,
 							((stage.prefs.downscroll) ? FIXED_DEC(-87,1) : FIXED_DEC(98,1)) + stage.noteshakey,
 							FontAlign_Left
 						);
 					}
 				}
 			}
-			
+
 			if (stage.song_step >= 0)
 			{
 				if (stage.paused == false && pad_state.press & PAD_START)
@@ -5104,8 +5914,8 @@ void Stage_Tick(void)
 					pad_state.press = 0;
 				}
 			}
-			
-			if (stage.stage_id == StageId_5_2)
+
+			if (stage.stage_id == StageId_6_2)
 			{
 				if (stage.song_step > -48 && stage.song_step <= 16)
 				{
@@ -5188,7 +5998,7 @@ void Stage_Tick(void)
 					hudEnabled = 1;
 					noteEnabled = 1;
 				}
-				
+
 				else
 				{
 					hudEnabled = 1;
@@ -5230,11 +6040,21 @@ void Stage_Tick(void)
 				opponentNotesEnabled = 1;
 				playerNotesEnabled = 1;
 			}
-			
+
+			// Modcharts own note/HUD visibility. Legacy stage cutscene ranges
+			// must not blank the receptors or scrolling notes during sudden.
+			if (Modchart_IsActive())
+			{
+				hudEnabled = 1;
+				noteEnabled = 1;
+				opponentNotesEnabled = 1;
+				playerNotesEnabled = 1;
+			}
+
 			Stage_ConfigureNoteLayout();
 			Stage_UpdateNoteVisualOffsets();
 
-			if (noteshake) 
+			if (noteshake)
 			{
 				stage.noteshakex = RandomRange(FIXED_DEC(-5,1),FIXED_DEC(5,1));
 				stage.noteshakey = RandomRange(FIXED_DEC(-5,1),FIXED_DEC(5,1));
@@ -5244,7 +6064,7 @@ void Stage_Tick(void)
 				stage.noteshakex = 0;
 				stage.noteshakey = 0;
 			}
-			
+
 			//drain effect
 			if (drain > 0)
 			{
@@ -5272,7 +6092,7 @@ void Stage_Tick(void)
 			//Get song position
 			boolean playing;
 			fixed_t next_scroll;
-			
+
 			const fixed_t interp_int = FIXED_UNIT * 8 / 75;
 
 			if (!stage.paused)
@@ -5280,13 +6100,13 @@ void Stage_Tick(void)
 				if (stage.note_scroll < 0)
 				{
 					stage.song_time += timer_dt;
-						
+
 					//Update song
 					if (stage.song_time >= 0)
 					{
 						//Song has started
 						playing = true;
-						
+
 						if (currentDisc == 1) {
 							Audio_PlayXA_TrackDisc1(stage.stage_def->music_track, 0x40, stage.stage_def->music_channel, false, stage.audio_start_pos);
 							Audio_WaitPlayXA();
@@ -5299,7 +6119,11 @@ void Stage_Tick(void)
 							Audio_PlayXA_TrackDisc3(stage.stage_def->music_track, 0x40, stage.stage_def->music_channel, false, stage.audio_start_pos);
 							Audio_WaitPlayXA();
 						}
-							
+						if (currentDisc == 4) {
+							Audio_PlayXA_TrackDisc4(stage.stage_def->music_track, 0x40, stage.stage_def->music_channel, false, stage.audio_start_pos);
+							Audio_WaitPlayXA();
+						}
+
 						//Update song time
 						fixed_t audio_time = (fixed_t)Audio_TellXA_Milli() - stage.offset;
 						if (audio_time < 0)
@@ -5313,7 +6137,7 @@ void Stage_Tick(void)
 						//Still scrolling
 						playing = false;
 					}
-					
+
 					//Update scroll
 					next_scroll = FIXED_MUL(stage.song_time, stage.step_crochet);
 				}
@@ -5332,7 +6156,7 @@ void Stage_Tick(void)
 						audio_time_pof = (fixed_t)Audio_TellXA_Milli();
 					}
 					fixed_t audio_time = (audio_time_pof > 0) ? (audio_time_pof - stage.offset) : 0;
-					
+
 					if (stage.prefs.expsync)
 					{
 						//Get playing song position
@@ -5341,7 +6165,7 @@ void Stage_Tick(void)
 							stage.song_time += timer_dt;
 							stage.interp_time += timer_dt;
 						}
-						
+
 						if (stage.interp_time >= interp_int)
 						{
 							//Update interp state
@@ -5349,7 +6173,7 @@ void Stage_Tick(void)
 								stage.interp_time -= interp_int;
 							stage.interp_ms = (fixed_t)(((s64)audio_time * FIXED_UNIT) / 1000);
 						}
-						
+
 						//Resync
 						fixed_t next_time = stage.interp_ms + stage.interp_time;
 						if (stage.song_time >= next_time + FIXED_DEC(25,1000) || stage.song_time <= next_time - FIXED_DEC(25,1000))
@@ -5371,9 +6195,9 @@ void Stage_Tick(void)
 						stage.interp_time = 0;
 						stage.song_time = stage.interp_ms;
 					}
-					
+
 					playing = true;
-					
+
 					//Update scroll
 					next_scroll = ((fixed_t)stage.step_base << FIXED_SHIFT) + FIXED_MUL(stage.song_time - stage.time_base, stage.step_crochet);
 
@@ -5412,7 +6236,7 @@ void Stage_Tick(void)
 						// XA temporarily unavailable (ARC load, seek, resync)
 						playing = true;
 					}
-								                        
+
                     if (!playing && !stage.movie_is_playing)
                     {
                         if (stage.story && stage.stage_def->next_stage != stage.stage_id)
@@ -5428,8 +6252,9 @@ void Stage_Tick(void)
                         }
                     }
                 }
-				
-				// Freeze scroll if Mult SV freeze is active
+            }
+
+			// Freeze scroll if Mult SV freeze is active
 			if (stage.scroll_freeze_until > 0)
 			{
 				fixed_t freeze_scroll = next_scroll; // save would-be scroll for event timing
@@ -5444,8 +6269,9 @@ void Stage_Tick(void)
 				// Advance song_step from saved scroll so events keep firing
 				if (freeze_scroll > stage.note_scroll)
 				{
-					s32 fs = (freeze_scroll >> FIXED_SHIFT);
-					if (freeze_scroll < 0) fs -= 11;
+					s64 ns = (s64)freeze_scroll;
+					s64 fs = ns >> FIXED_SHIFT;
+					if (ns < 0) fs -= 11;
 					fs /= 12;
 					if (fs > stage.song_step)
 					{
@@ -5454,24 +6280,26 @@ void Stage_Tick(void)
 					}
 				}
 			}
-			
+
 			RecalcScroll:;
 				//update song scroll and step
-				if (next_scroll > stage.note_scroll)
 				{
-					if (((stage.note_scroll / 12) & FIXED_UAND) != ((next_scroll / 12) & FIXED_UAND))
-						stage.flag |= STAGE_FLAG_JUST_STEP;
+					s64 ns64 = (s64)stage.step_base << FIXED_SHIFT;
+					ns64 += ((s64)(stage.song_time - stage.time_base) * (s64)stage.step_crochet) >> FIXED_SHIFT;
+					if (ns64 > (s64)stage.note_scroll)
+					{
+						if (((stage.note_scroll / 12) & FIXED_UAND) != (((fixed_t)ns64 / 12) & FIXED_UAND))
+							stage.flag |= STAGE_FLAG_JUST_STEP;
 
-					stage.note_scroll = next_scroll;
-
-					stage.song_step = (stage.note_scroll >> FIXED_SHIFT);
-					if (stage.note_scroll < 0)
-						stage.song_step -= 11;
-
-					stage.song_step /= 12;
-					stage.song_beat = stage.song_step / 4;
+						stage.note_scroll = (fixed_t)ns64;
+						stage.song_step = ns64 >> FIXED_SHIFT;
+						if (ns64 < 0)
+							stage.song_step -= 11;
+						stage.song_step /= 12;
+						stage.song_beat = stage.song_step / 4;
+					}
 				}
-				
+
 				// Handle song swap events (like playing videos) - call after step is updated
 				SongSwap_Tick();
 
@@ -5482,7 +6310,7 @@ void Stage_Tick(void)
 				{
 					Stage_RequestSwapTo(StageId_3_1, STAGE_SWAP_ALL);
 				}*/
-				
+
 				//Update section
 				if (stage.note_scroll >= 0)
 				{
@@ -5492,19 +6320,36 @@ void Stage_Tick(void)
 					{
 						//Increment section pointer
 						stage.cur_section++;
-						
+
 						//Update BPM
 						u16 next_bpm = stage.cur_section->flag & SECTION_FLAG_BPM_MASK;
 						Stage_ChangeBPM(next_bpm, end);
 						stage.section_base = stage.cur_section;
-						
+
 						//Recalculate scroll based off new BPM
 						next_scroll = ((fixed_t)stage.step_base << FIXED_SHIFT) + FIXED_MUL(stage.song_time - stage.time_base, stage.step_crochet);
 						goto RecalcScroll;
 					}
 				}
+
+			//funkinmodchartpak: advance baked strum motion (no-op without .mch).
+			//Hold identity until the song actually starts: during the
+			//countdown song_step is negative. Modchart starts at step 0
+			//when the countdown finishes and the song begins.
+			//Pass full sub-step precision (note_scroll >> FIXED_SHIFT) so
+			//modchart interpolation is smooth every frame, not quantized
+			//to whole steps.
+			if (stage.song_step >= 0)
+			{
+				Modchart_Tick((u64)((s64)stage.note_scroll >> FIXED_SHIFT));
 			}
-			
+			else
+				Modchart_Reset();
+
+			// Psych events: process chart events each frame during gameplay
+			Events_Start();
+			Events_StartEvents();
+
 			//Play CountDown
 			if (stage.song_step < 0)
 			{
@@ -5513,7 +6358,7 @@ void Stage_Tick(void)
 					Stage_CountDown();
 				}
 			}
-			
+
 			switch (stage.stage_id)
 			{
 				case StageId_1_1:
@@ -5556,36 +6401,39 @@ void Stage_Tick(void)
 					stage.intro = true;
 				break;
 				case StageId_4_4:
-					stage.intro = true;					
+					stage.intro = true;
 				break;
 				case StageId_4_5:
 					stage.intro = false;
 				break;
 				case StageId_4_6:
-					stage.intro = false;	
+					stage.intro = false;
 				break;
 				case StageId_4_7:
-					stage.intro = true;						
+					stage.intro = true;
 				break;
 				case StageId_4_8:
-					stage.intro = true;						
+					stage.intro = true;
 				break;
-				case StageId_5_1:
+				case StageId_4_9:
+					stage.intro = true;
+				break;
+				case StageId_6_1:
 					stage.intro = false;
 				break;
-				case StageId_5_2:
+				case StageId_6_2:
 					stage.intro = false;
 				break;
-				case StageId_5_3:
+				case StageId_6_3:
 					stage.intro = false;
 				break;
-				case StageId_5_4:
+				case StageId_6_4:
 					stage.intro = false;
 				break;
-				case StageId_5_5:
+				case StageId_6_5:
 					stage.intro = false;
 				break;
-				case StageId_5_6:
+				case StageId_6_6:
 					stage.intro = false;
 				break;
 				case StageId_Temp:
@@ -5595,16 +6443,12 @@ void Stage_Tick(void)
 					stage.intro = true;
 				break;
 			}
-			
-			Events_Start();
-			//Psych events
-			Events_StartEvents();
-			
+
 			//Handle bump
 			if ((stage.bump = FIXED_UNIT + FIXED_MUL(stage.bump - FIXED_UNIT, FIXED_DEC(95,100))) <= FIXED_DEC(1003,1000))
 				stage.bump = FIXED_UNIT;
 			stage.sbump = FIXED_UNIT + FIXED_MUL(stage.sbump - FIXED_UNIT, FIXED_DEC(60,100));
-			
+
 			if (playing && (stage.flag & STAGE_FLAG_JUST_STEP))
 			{
 				if (stage.stage_id == StageId_Max && stage.song_step == 3440)
@@ -5612,7 +6456,7 @@ void Stage_Tick(void)
 
 				//Check if screen should bump
 				boolean is_bump_step = (stage.song_step & 0xF) == 0;
-				
+
 				//Bump screen
 				if (is_bump_step)
 					stage.bump = FIXED_DEC(103,100);
@@ -5674,14 +6518,11 @@ void Stage_Tick(void)
 					stage.icon_bounce[i].angle = Tween_GetValue(&stage.icon_bounce[i].angle_tween);
 				}
 			}
-			
 
 
-			//Scroll camera
-			if (stage.cur_section->flag & SECTION_FLAG_OPPFOCUS)
-				Stage_FocusCharacter(stage.opponent);
-			else
-				Stage_FocusCharacter(stage.player);
+
+			//Scroll camera using the packed BF/Dad/GF focus state.
+			Stage_FocusCharacter(Stage_GetSectionFocusCharacter());
 			Stage_ScrollCamera();
 
 			//Apply screen shake (after camera lerp so it isn't nullified)
@@ -5693,26 +6534,38 @@ void Stage_Tick(void)
 			//Draw Timer
 			if (stage.prefs.songtimer)
 			{
-				if (stage.stage_id == StageId_5_2)
+				if (stage.stage_id == StageId_6_2)
 					Stage_OrangeTimerTick();
 				else
 					Stage_TimerTick();
 			}
+
+			// Draw modchart debug info
+			/*
+			static int mc_debug_frame = 0;
+			if (mc_debug_frame < 1000)
+			{
+				char mc_text[64];
+				sprintf(mc_text, "MC: %s s=%lld", Modchart_IsActive() ? "Active" : "Inactive", (long long)stage.song_step);
+				stage.font_cdr.draw(&stage.font_cdr, mc_text, FIXED_DEC(0,1), FIXED_DEC(0,1), FontAlign_Center);
+				mc_debug_frame++;
+			}
+			*/
 
 			if (stage.prefs.botplay && stage.stage_id != StageId_Max)
 			{
 				//Draw skill issue mode (botplay)
 				RECT skill_issue_src = {188, 111, 67, 16};
 				RECT_FIXED skill_issue_dst = {
-				FIXED_DEC(-33,1), 
-				FIXED_DEC(-60,1), 
-				FIXED_DEC(67,1), 
+				FIXED_DEC(-33,1),
+				FIXED_DEC(-60,1),
+				FIXED_DEC(67,1),
 				FIXED_DEC(16,1)
 			};
 
 				skill_issue_dst.y += stage.noteshakey;
 				skill_issue_dst.x += stage.noteshakex;
-				
+
 				if (!stage.prefs.debug)
 					Stage_DrawTex(&stage.tex_hud0, &skill_issue_src, &skill_issue_dst, stage.bump, stage.camera.hudangle);
 			}
@@ -5727,16 +6580,40 @@ void Stage_Tick(void)
 				{
 					//Handle player 1 inputs
 					Stage_ProcessPlayer(&stage.player_state[0], &pad_state, gameplay_active);
-					
+
 					//Handle opponent notes
 					u8 opponent_anote = CharAnim_Idle;
 					u8 opponent_snote = CharAnim_Idle;
-					
+
 					for (Note *note = stage.cur_note; note < notes_end; note++)
 					{
+						if (note->type & NOTE_FLAG_ALTCHART)
+						{
+							if (note->pos > (stage.note_scroll >> FIXED_SHIFT))
+								break;
+							if (gameplay_active && !(note->type & NOTE_FLAG_HIT))
+							{
+								u8 alt_anim = note_anims[Stage_GetNoteType(note) % stage.keys]
+									[(note->type & NOTE_FLAG_ALT_ANIM) != 0];
+								if (note->type & NOTE_FLAG_ALT_OPP2)
+								{
+									Character *alt_character = stage.opponent2 != NULL ? stage.opponent2 : stage.opponent;
+									if (alt_character != NULL)
+										alt_character->set_anim(alt_character, alt_anim);
+								}
+								else if (note->type & NOTE_FLAG_ALT_P2)
+								{
+									Character *alt_character = stage.player2 != NULL ? stage.player2 : stage.player;
+									if (alt_character != NULL)
+										alt_character->set_anim(alt_character, alt_anim);
+								}
+								note->type |= NOTE_FLAG_HIT;
+							}
+							continue;
+						}
 						if (note->pos > (stage.note_scroll >> FIXED_SHIFT))
 							break;
-						
+
 						//Opponent note hits
 						if (gameplay_active && !(note->type & NOTE_FLAG_HIT) && note->is_opponent)
 						{
@@ -5772,7 +6649,7 @@ void Stage_Tick(void)
 							}
 						}
 					}
-					
+
 					if (opponent_anote != CharAnim_Idle && stage.player_state[1].character != NULL)
 						stage.player_state[1].character->set_anim(stage.player_state[1].character, opponent_anote);
 					else if (opponent_snote != CharAnim_Idle && stage.player_state[1].character != NULL)
@@ -5787,14 +6664,14 @@ void Stage_Tick(void)
 					break;
 				}
 			}
-			
+
 			if (!stage.prefs.debug)
 			{
 				if (stage.movie_is_playing == true || stage.prefs.mode < StageMode_2P)
 				{
 					if (stage.stage_id == StageId_Max && stage.player_state[0].health <= 10000)
 						stage.player_state[0].health = 10000;
-					
+
 					else if (stage.stage_id == StageId_Max && stage.player_state[0].health <= 10000)
 						stage.player_state[0].health = 10000;
 
@@ -5816,36 +6693,36 @@ void Stage_Tick(void)
 					if (stage.player_state[0].health > 20000)
 						stage.player_state[0].health = 20000;
 
-					if (stage.stage_id >= StageId_1_1 && stage.stage_id <= StageId_4_8)
-					{
-						if (stage.player != NULL)
-							Stage_DrawHealth(stage.player_state[0].health, stage.player->health_i, 1);
+				if (stage.stage_id >= StageId_1_1 && stage.stage_id <= StageId_5_2)
+				{
+					if (stage.player != NULL)
+						Stage_DrawHealth(stage.player_state[0].health, stage.player, 1);
 						if (stage.opponent != NULL)
-							Stage_DrawHealth(stage.player_state[0].health, stage.opponent->health_i, -1);
+							Stage_DrawHealth(stage.player_state[0].health, stage.opponent, -1);
 
 						if (stage.player_state[1].character != NULL)
 							Stage_DrawHealthBar(251 - (251 * stage.player_state[0].health / 20000), stage.player_state[1].character->health_bar);
 						if (stage.player_state[0].character != NULL)
 							Stage_DrawHealthBar(251, stage.player_state[0].character->health_bar);
 					}
-					else if (stage.stage_id == StageId_5_1)
+					else if (stage.stage_id == StageId_6_1)
 					{
 						if (stage.player != NULL)
-							Stage_DrawHealth(stage.player_state[0].health, stage.player->health_i, 1);
+							Stage_DrawHealth(stage.player_state[0].health, stage.player, 1);
 						if (stage.opponent != NULL)
-							Stage_DrawHealth(stage.player_state[0].health, stage.opponent->health_i, -1);
+							Stage_DrawHealth(stage.player_state[0].health, stage.opponent, -1);
 
 						if (stage.player_state[1].character != NULL)
 							Stage_DrawHealthBar(251 - (251 * stage.player_state[0].health / 20000), stage.player_state[1].character->health_bar);
 						if (stage.player_state[0].character != NULL)
 							Stage_DrawHealthBar(251, stage.player_state[0].character->health_bar);
 					}
-					else if (stage.stage_id == StageId_5_2)
+					else if (stage.stage_id == StageId_6_2)
 					{
 						if (stage.player != NULL)
-							Stage_DrawOrangeHealth(stage.player_state[0].health, stage.player->health_i, 1);
+							Stage_DrawOrangeHealth(stage.player_state[0].health, stage.player, 1);
 						if (stage.opponent != NULL)
-							Stage_DrawOrangeHealth(stage.player_state[0].health, stage.opponent->health_i, -1);
+							Stage_DrawOrangeHealth(stage.player_state[0].health, stage.opponent, -1);
 
 						// Draw health bar
 						RECT health_fill = {0, 208, 256 - (256 * stage.player_state[0].health / 20000), 48};
@@ -5861,7 +6738,7 @@ void Stage_Tick(void)
 						health_dst.w = health_back.w << FIXED_SHIFT;
 						Stage_DrawTex(&stage.tex_hud1, &health_back, &health_dst, stage.bump, stage.camera.hudangle);
 					}
-					else if (stage.stage_id >= StageId_5_3 && stage.stage_id <= StageId_Max)
+					else if (stage.stage_id >= StageId_6_3 && stage.stage_id <= StageId_Max)
 					{
 						if (stage.stage_id == StageId_Max)
 						{
@@ -5872,9 +6749,9 @@ void Stage_Tick(void)
 						else
 						{
 							if (stage.player != NULL)
-								Stage_DrawHealth(stage.player_state[0].health, stage.player->health_i, 1);
+								Stage_DrawHealth(stage.player_state[0].health, stage.player, 1);
 							if (stage.opponent != NULL)
-								Stage_DrawHealth(stage.player_state[0].health, stage.opponent->health_i, -1);
+								Stage_DrawHealth(stage.player_state[0].health, stage.opponent, -1);
 
 							if (stage.player_state[1].character != NULL)
 								Stage_DrawHealthBar(251 - (251 * stage.player_state[0].health / 20000), stage.player_state[1].character->health_bar);
@@ -5885,9 +6762,9 @@ void Stage_Tick(void)
 					else if (stage.stage_id == StageId_Max)
 					{
 						if (stage.player != NULL)
-							Stage_DrawHealth(stage.player_state[0].health, stage.player->health_i, 1);
+							Stage_DrawHealth(stage.player_state[0].health, stage.player, 1);
 						if (stage.opponent != NULL)
-							Stage_DrawHealth(stage.player_state[0].health, stage.opponent->health_i, -1);
+							Stage_DrawHealth(stage.player_state[0].health, stage.opponent, -1);
 
 						if (stage.player_state[1].character != NULL)
 							Stage_DrawHealthBar(251 - (251 * stage.player_state[0].health / 20000), stage.player_state[1].character->health_bar);
@@ -5903,20 +6780,20 @@ void Stage_Tick(void)
 				{
 					if (stage.movie_is_playing)
 						return;
-					
+
 					PlayerState *this = &stage.player_state[i];
 				}
 			}
 
 			Events_Back();
-			
+
 			//Draw stage foreground
 			if (stage.back->draw_fg != NULL)
 				stage.back->draw_fg(stage.back);
-			
+
 			//Tick foreground objects
 			ObjectList_Tick(&stage.objlist_fg);
-			
+
 			if (stage.player != NULL)
 				stage.player->tick(stage.player);
 			//Tick characters
@@ -5930,7 +6807,7 @@ void Stage_Tick(void)
 				stage.player2->tick(stage.player2);
 			if (stage.opponent2 != NULL)
 				stage.opponent2->tick(stage.opponent2);
-			
+
 			//Draw stage middle
 			if (stage.back->draw_md != NULL)
 				stage.back->draw_md(stage.back);
@@ -5939,17 +6816,17 @@ void Stage_Tick(void)
 				if (stage.opponent != NULL)
 					stage.opponent->tick(stage.opponent);
 			}
-			
+
 			//Draw stage notes (background)
 			Stage_DrawNotes(false);
 
 			//Tick girlfriend
 			if (stage.gf != NULL)
 				stage.gf->tick(stage.gf);
-			
+
 			//Tick background objects
 			ObjectList_Tick(&stage.objlist_bg);
-			
+
 			//Draw stage background
 			if (stage.back->draw_bg != NULL)
 				stage.back->draw_bg(stage.back);
@@ -5961,19 +6838,19 @@ void Stage_Tick(void)
 			Audio_StopXA();
 			deadtimer = 0;
 			inctimer = false;
-			
+
 			//Unload stage data
 			Mem_Free(stage.chart_data);
 			stage.chart_data = NULL;
-			
+
 			//Free background
 			stage.back->free(stage.back);
 			stage.back = NULL;
-			
+
 				//Free objects
 	ObjectList_Free(&stage.objlist_fg);
 	ObjectList_Free(&stage.objlist_bg);
-	
+
 			//Free opponent and girlfriend
 			Character_Free(stage.player2);
 			stage.player2 = NULL;
@@ -5983,7 +6860,7 @@ void Stage_Tick(void)
 			stage.opponent2 = NULL;
 			Character_Free(stage.gf);
 			stage.gf = NULL;
-			
+
 			//Reset stage state
 			stage.flag = 0;
 			stage.bump = stage.sbump = FIXED_UNIT;
@@ -5994,10 +6871,10 @@ void Stage_Tick(void)
 				Tween_InitWithValue(&stage.icon_bounce[i].angle_tween, 0, 0, 1, EASING_QUAD_OUT, 0);
 				stage.icon_bounce[i].angle = 0;
 			}
-			
+
 			//Change background colour to black
 			Gfx_SetClear(0, 0, 0);
-			
+
 			//Run death animation, focus on player, and change state.
 			//The scheme is latched from the dying player character: legacy
 			//Dead0..Dead5, or simple Death0 (first death) when opted in.
@@ -6014,10 +6891,10 @@ void Stage_Tick(void)
 				if (stage.player->vag_sounds[CHARACTER_VAG_DEATH0] != 0)
 					Audio_PlaySound(stage.player->vag_sounds[CHARACTER_VAG_DEATH0], 0x3fff);
 			}
-			
+
 			Stage_FocusCharacter(stage.player);
 			stage.song_time = 0;
-			
+
 			stage.state = StageState_DeadLoad;
 		}
 	//Fallthrough
@@ -6042,11 +6919,11 @@ void Stage_Tick(void)
 				Stage_DeadRetryMusic();
 				break;
 			}
-			
+
 			//Drop mic and change state if CD has finished reading and animation has ended
 			if (IO_IsReading() || stage.player->animatable.anim != PlayerAnim_Dead1)
 				break;
-			
+
 			stage.player->set_anim(stage.player, PlayerAnim_Dead2);
 			stage.state = StageState_DeadDrop;
 			break;
@@ -6056,7 +6933,7 @@ void Stage_Tick(void)
 			//Scroll camera and tick player
 			Stage_ScrollCamera();
 			stage.player->tick(stage.player);
-			
+
 			//Enter next state once mic has been dropped
 			if (stage.player->animatable.anim == PlayerAnim_Dead3)
 				Stage_DeadRetryMusic();
@@ -6075,7 +6952,7 @@ void Stage_Tick(void)
 						stage.player->set_anim(stage.player, PlayerAnim_Dead5);
 				}
 			}
-			
+
 			//Scroll camera and tick player
 			Stage_ScrollCamera();
 			stage.player->tick(stage.player);
@@ -6092,4 +6969,3 @@ void Stage_Tick(void)
 			break;
 	}
 }
-

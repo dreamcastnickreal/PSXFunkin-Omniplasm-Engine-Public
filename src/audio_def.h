@@ -18,6 +18,12 @@ typedef struct
 	u32 length;
 } XA_TrackDef3;
 
+typedef struct
+{
+	XA_File4 file;
+	u32 length;
+} XA_TrackDef4;
+
 static const XA_TrackDef1 xa_tracks_disc1[] = {
 	//MENU.XA
 	{XA_Menu1, XA_LENGTH(11300)}, //XA_GettinFreaky_Disc1
@@ -56,12 +62,24 @@ static const XA_TrackDef2 xa_tracks_disc2[] = {
 	//MOD1D.XA
 	{XA_MOD1D, XA_LENGTH(63600)}, //XA_Unbeatable
 	{XA_MOD1D, XA_LENGTH(51900)}, //XA_AllStars
+	//MOD1E.XA
+	{XA_MOD1E, XA_LENGTH(17500)}, //XA_Ticking
+	{XA_MOD1E, XA_LENGTH(15200)}, //XA_Cuberoot
 };
 
 static const XA_TrackDef3 xa_tracks_disc3[] = {
 	//MENU.XA
 	{XA_Menu3, XA_LENGTH(11300)}, //XA_GettinFreaky_Disc3
 	{XA_Menu3, XA_LENGTH(3800)},  //XA_GameOver_Disc3
+	//MOD2A.XA
+	{XA_Mod2A, XA_LENGTH(41178)}, //XA_Applecore
+	{XA_Mod2A, XA_LENGTH(29275)}, //XA_Frustration
+};
+
+static const XA_TrackDef4 xa_tracks_disc4[] = {
+	//MENU.XA
+	{XA_Menu4, XA_LENGTH(11300)}, //XA_GettinFreaky_Disc4
+	{XA_Menu4, XA_LENGTH(3800)},  //XA_GameOver_Disc4
 	//AETHOS1.XA
 	{XA_Aethos1, XA_LENGTH(32200)}, //XA_Aethos
 	{XA_Aethos1, XA_LENGTH(21600)}, //XA_RottenSmoothie
@@ -90,11 +108,18 @@ static const char *xa_paths_disc2[] = {
 	"\\MUSIC\\MOD1B.XA;1", //XA_Mod1B
 	"\\MUSIC\\MOD1C.XA;1", //XA_Mod1C
 	"\\MUSIC\\MOD1D.XA;1", //XA_Mod1D
+	"\\MUSIC\\MOD1E.XA;1", //XA_Mod1E
 	NULL,
 };
 
 static const char *xa_paths_disc3[] = {
 	"\\MUSIC\\MENU3.XA;1",   //XA_Menu3
+	"\\MUSIC\\MOD2A.XA;1", //XA_Mod2A
+	NULL,
+};
+
+static const char *xa_paths_disc4[] = {
+	"\\MUSIC\\MENU4.XA;1",   //XA_Menu4
 	"\\MUSIC\\AETHOS1.XA;1", //XA_Aethos1
 	"\\MUSIC\\AETHOS2.XA;1", //XA_Aethos2
 	"\\MUSIC\\AETHOS3.XA;1", //XA_Aethos3
@@ -118,6 +143,12 @@ typedef struct
 	const char *name;
 	boolean vocal;
 } XA_Mp3_3;
+
+typedef struct
+{
+	const char *name;
+	boolean vocal;
+} XA_Mp3_4;
 
 static const XA_Mp3_1 xa_mp3s1[] = {
 	//MENU1.XA
@@ -159,6 +190,9 @@ static const XA_Mp3_2 xa_mp3s2[] = {
 	//MOD1D.XA
 	{"unbeatable", true}, //XA_Unbeatable
 	{"all-stars", true}, //XA_AllStars
+	//MOD1E.XA
+	{"ticking", true}, //XA_Ticking
+	{"cuberoot", true}, //XA_Cuberoot
 	
 	{NULL, false}
 };
@@ -167,6 +201,17 @@ static const XA_Mp3_3 xa_mp3s3[] = {
 	//MENU3.XA
 	{"freaky", false},   //XA_GettinFreaky_Disc3
 	{"gameover", false}, //XA_GameOver_Disc3
+	//MOD2A.XA
+	{"applecore", true}, //XA_Applecore
+	{"frustration", true}, //XA_Frustration
+
+	{NULL, false}
+};
+
+static const XA_Mp3_4 xa_mp3s4[] = {
+	//MENU4.XA
+	{"freaky", false},   //XA_GettinFreaky_Disc4
+	{"gameover", false}, //XA_GameOver_Disc4
 	//AETHOS1.XA
 	{"aethos", true}, //XA_Aethos
 	{"rotten-smoothie", true}, //XA_RottenSmoothie
@@ -176,7 +221,7 @@ static const XA_Mp3_3 xa_mp3s3[] = {
 	//AETHOS3.XA
 	{"well-done", true}, //XA_WellDone
 	{"hate-boner", true}, //XA_HateBoner
-	
+
 	{NULL, false}
 };
 

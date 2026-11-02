@@ -399,6 +399,8 @@ void close_av_data(settings_t *settings)
 
 	av_frame_free(&(av->frame));
 	swr_free(&(av->resampler));
+	/* avcodec_close() was removed from modern FFmpeg.  Freeing the context
+	 * closes it as part of teardown and is also NULL-safe. */
 	avcodec_free_context(&(av->audio_codec_context));
 	avcodec_free_context(&(av->video_codec_context));
 	if (av->scaler != NULL)

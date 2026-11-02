@@ -32,14 +32,28 @@ static void Events_ApplyStageZoom(fixed_t zoom)
 {
     event.zoom = zoom;
 
+    // Use the same focus logic as Stage_GetSectionFocusCharacter
     Character *focus = NULL;
-    if (stage.cur_section != NULL && (stage.cur_section->flag & SECTION_FLAG_OPPFOCUS))
-        focus = stage.opponent;
+    if (stage.cur_section != NULL && (stage.cur_section->flag & SECTION_FLAG_GFFOCUS))
+        focus = stage.gf != NULL ? stage.gf : stage.player;
+    else if (stage.cur_section != NULL && (stage.cur_section->flag & SECTION_FLAG_P1FOCUS))
+        focus = stage.player != NULL ? stage.player : stage.opponent;
+    else if (stage.cur_section != NULL && (stage.cur_section->flag & SECTION_FLAG_P2FOCUS))
+        focus = stage.player2 != NULL ? stage.player2 : stage.player;
+    else if (stage.cur_section != NULL && (stage.cur_section->flag & SECTION_FLAG_OPP2FOCUS))
+        focus = stage.opponent2 != NULL ? stage.opponent2 : stage.opponent;
+    else if (stage.cur_section != NULL && (stage.cur_section->flag & SECTION_FLAG_OPPFOCUS))
+        focus = stage.opponent != NULL ? stage.opponent : stage.player;
     else
-        focus = stage.player;
+        focus = stage.player != NULL ? stage.player : stage.opponent;
 
     if (focus != NULL)
+    {
+        // Update both position and zoom to match the focus character
+        stage.camera.tx = focus->x + focus->focus_x + ((stage.state == StageState_Play) ? stage.camera.offset.x : 0);
+        stage.camera.ty = focus->y + focus->focus_y + ((stage.state == StageState_Play) ? stage.camera.offset.y : 0);
         stage.camera.tz = FIXED_MUL(focus->focus_zoom, event.zoom);
+    }
     else
         stage.camera.tz = event.zoom;
 }
@@ -112,7 +126,7 @@ static void Events_Check(ChartEvent* event)
 			// value2: trigger value (e.g., 7 for omega unload at value1=2, value2=7)
 			u8 act_switch = (u8)(event->value1 & 0xFF);
 			u8 trigger_value = (u8)(event->value2 & 0xFF);
-			
+
 			// Handle act switching and special triggers
 			switch (act_switch)
 			{
@@ -175,7 +189,7 @@ static void Events_Check(ChartEvent* event)
 			// value2: character target (0=bf/player, 1=dad/opponent, 2=gf)
 			const char* anim_name = (const char*)event->value1;
 			u8 char_target = (u8)(event->value2 & 0xFF);
-			
+
 			Character *target_char = NULL;
 			switch (char_target)
 			{
@@ -183,7 +197,7 @@ static void Events_Check(ChartEvent* event)
 				case 1: target_char = stage.opponent; break;
 				case 2: target_char = stage.gf; break;
 			}
-			
+
 			if (target_char != NULL && target_char->set_anim != NULL && anim_name != NULL)
 			{
 				// Map animation string to character animation enum
@@ -202,7 +216,7 @@ static void Events_Check(ChartEvent* event)
 			// value2: pointer to character name string
 			u8 char_slot = (u8)(event->value1 & 0xFF);
 			const char* char_name = (const char*)event->value2;
-			
+
 			if (char_name != NULL)
 			{
 				// Get new character from string mapping
@@ -224,11 +238,11 @@ static void Events_Check(ChartEvent* event)
 			// value1: StageId (small int) OR pointer to stageback name string
 			// value2: transition flags (STAGE_LOAD_* bitmask)
 			u8 transition_flags = (u8)(event->value2 & 0xFF);
-			
+
 			// Default: only swap the stage background without touching characters
 			if (transition_flags == 0)
 				transition_flags = STAGE_LOAD_STAGE;
-			
+
 			// Determine if value1 is a StageId or a string pointer
 			if (event->value1 < (u64)StageId_Max)
 			{
@@ -247,12 +261,11 @@ static void Events_Check(ChartEvent* event)
 		}
 		case EVENTS_FLAG_SUBTITLE:
 		{
-			// Add Subtitle Event - similar to lyrics
-			event_lyric_text = (const char*)event->value1;
-			event_lyric_end = timer_sec + FIXED_DEC(3,1); // 3 second display time
-			event_lyric_color = (u32)event->value2;
-			event_lyric_scale = 1;
-			event_lyric_font = 0;
+			// Song Event/subtitle records are chart metadata, not gameplay
+			// dialogue. Ignore them at runtime too so stale packed charts cannot
+			// display their event names.
+			event_lyric_text = NULL;
+			event_lyric_end = 0;
 			break;
 		}
 		case EVENTS_FLAG_CAMZOOMCHAIN:
@@ -264,7 +277,7 @@ static void Events_Check(ChartEvent* event)
 			fixed_t hud_intensity = (fixed_t)(event->value1 & 0xFFFF);
 			u16 zoom_count = (u16)(event->value2 >> 16);
 			u16 zoom_interval = (u16)(event->value2 & 0xFFFF);
-			
+
 			// Apply multiple camera zooms
 			for (u16 i = 0; i < zoom_count && i < 32; i++)
 			{
@@ -282,7 +295,7 @@ static void Events_Check(ChartEvent* event)
 			fixed_t shake_intensity_base = (fixed_t)(event->value1 & 0xFFFF);
 			u16 shake_count = (u16)(event->value2 >> 16);
 			u16 shake_interval = (u16)(event->value2 & 0xFFFF);
-			
+
 			// Apply chained screen shakes
 			// Implementation would depend on a shake queue system
 			// For now, apply the base shake with extended duration
@@ -504,5 +517,3 @@ void Events_Load(void)
     shake_hud_intensity = 0;
     shake_hud_duration = 0;
 }
-
-

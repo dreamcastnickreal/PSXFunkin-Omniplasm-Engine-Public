@@ -23,8 +23,10 @@
 		XA_Bopeebo, 0,
 		false,
 		false,
+		false,
 		
-		StageId_1_2, 0
+		StageId_1_2, 0,
+		"BOPEEBO",
 	},
 	{ //StageId_1_2 (Fresh)
 		//Characters
@@ -46,8 +48,10 @@
 		XA_Fresh, 2,
 		false,
 		false,
+		false,
 		
-		StageId_1_3, 0
+		StageId_1_3, 0,
+		"FRESH",
 	},
 	{ //StageId_1_3 (Dadbattle)
 		//Characters
@@ -69,8 +73,10 @@
 		XA_Dadbattle, 0,
 		false,
 		false,
+		false,
 		
-		StageId_1_3, 0
+		StageId_1_3, 0,
+		"DADBATTLE",
 	},
 	{ //StageId_1_4 (Tutorial)
 		//Characters
@@ -92,8 +98,10 @@
 		XA_Tutorial, 2,
 		false,
 		false,
+		false,
 		
-		StageId_1_4, 0
+		StageId_1_4, 0,
+		"TUTORIAL",
 	},
 	
 	{ //StageId_2_1 (Spookeez)
@@ -116,8 +124,10 @@
 		XA_Spookeez, 0,
 		false,
 		false,
+		false,
 		
-		StageId_2_2, 0
+		StageId_2_2, 0,
+		"SPOOKEEZ",
 	},
 	{ //StageId_2_2 (South)
 		//Characters
@@ -139,8 +149,10 @@
 		XA_South, 2,
 		false,
 		false,
+		false,
 		
-		StageId_2_3, 0
+		StageId_2_3, 0,
+		"SOUTH",
 	},
 	{ //StageId_2_3 (Monster)
 		//Characters
@@ -162,8 +174,10 @@
 		XA_Monster, 0,
 		false,
 		false,
+		false,
 		
-		StageId_2_3, 0
+		StageId_2_3, 0,
+		"MONSTER",
 	},
 	
 	{ //StageId_3_1 (Pico)
@@ -186,8 +200,10 @@
 		XA_Pico, 0,
 		false,
 		false,
+		false,
 		
-		StageId_3_2, 0
+		StageId_3_2, 0,
+		"PICO",
 	},
 	{ //StageId_3_2 (Philly)
 		//Characters
@@ -209,8 +225,10 @@
 		XA_Philly, 2,
 		false,
 		false,
+		false,
 		
-		StageId_3_3, 0
+		StageId_3_3, 0,
+		"PHILLY",
 	},
 	{ //StageId_3_3 (Blammed)
 		//Characters
@@ -232,6 +250,8 @@
 		XA_Blammed, 0,
 		false,
 		false,
+		false,
 		
-		StageId_3_3, 0
+		StageId_3_3, 0,
+		"BLAMMED",
 	},

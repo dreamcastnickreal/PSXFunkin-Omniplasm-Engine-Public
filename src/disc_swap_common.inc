@@ -291,6 +291,8 @@ int CdSwitchDisc(void)
 	//NOTE: no WaitForButtonRelease here on purpose. Draining input at
 	//entry eats a CIRCLE tap aimed at this prompt, forcing the user to
 	//press twice. A stale edge cannot exist here (song pick uses CROSS).
+	int entry_disc = currentDisc;
+	int poll = 0;
 	for (timeout = 0; timeout < DISC_SWAP_OPEN_TIMEOUT; timeout++)
 	{
 		if (DiscSwap_DriveOpen())
@@ -300,6 +302,18 @@ int CdSwitchDisc(void)
 		DiscSwap_Service();
 		if (pad_state.press & PAD_CIRCLE)
 			break;
+		// Some setups swap the image with no lid open/close edge at all
+		// (emulator tray swap, taped lid sensor): notice a newly readable
+		// different disc once a second instead of idling the full timeout.
+		// Skipped while the lid reports open (nothing readable anyway).
+		if (!DiscSwap_DriveOpen() && ++poll >= 60)
+		{
+			int seen;
+			poll = 0;
+			seen = DiscSwap_DetectDisc();
+			if (seen != 0 && seen != entry_disc)
+				break;
+		}
 	}
 	if (pad_state.press & PAD_CIRCLE)
 	{
@@ -348,29 +362,191 @@ int CdSwitchDisc(void)
 	return -3;
 }
 
+// Same UX as before (messages, buttons, timeouts), but iterative: the old
+// recursive retry could nest a frame per CROSS press and walk off the end
+// of the 1KB stack after a handful of retries.
 int HandleDiscSwap(void)
 {
-	int switch_result = CdSwitchDisc();
-
-	if (switch_result == 0)
+	for (;;)
 	{
-		char message[48];
-		sprintf(message, "Disc %d loaded.", currentDisc);
-		DisplayMessage(message);
-		return 0;
+		int switch_result = CdSwitchDisc();
+		int timeout;
+		int choice = 0; // 0 = none yet, 1 = exit this round, 2 = retry swap
+
+		if (switch_result == 0)
+		{
+			char message[48];
+			sprintf(message, "Disc %d loaded.", currentDisc);
+			DisplayMessage(message);
+			// Wait for user to acknowledge or press Cross to restart check
+			timeout = 180; // 3 seconds at 60fps
+			while (timeout-- > 0 && choice == 0)
+			{
+				DiscSwap_Service();
+				if (pad_state.press & PAD_CROSS)
+				{
+					// Cross pressed - restart disc check
+					DiscSwap_WaitForButtonRelease();
+					choice = 2;
+				}
+				else if (pad_state.press & PAD_CIRCLE || pad_state.press & PAD_START || pad_state.press & PAD_SELECT)
+				{
+					// Any other button - exit
+					DiscSwap_WaitForButtonRelease();
+					choice = 1;
+				}
+			}
+			if (choice == 2)
+				continue;
+			return 0;
+		}
+
+		if (switch_result == DISC_SWAP_CANCELLED)
+		{
+			DisplayMessage("Disc swap cancelled.");
+			// Check for Cross button to retry
+			timeout = 180;
+			while (timeout-- > 0 && choice == 0)
+			{
+				DiscSwap_Service();
+				if (pad_state.press & PAD_CROSS)
+				{
+					// Cross pressed - restart disc check
+					DiscSwap_WaitForButtonRelease();
+					choice = 2;
+				}
+				else if (pad_state.press & PAD_CIRCLE || pad_state.press & PAD_START || pad_state.press & PAD_SELECT)
+				{
+					// Any other button - exit
+					DiscSwap_WaitForButtonRelease();
+					choice = 1;
+				}
+			}
+			if (choice == 2)
+				continue;
+			return DISC_SWAP_CANCELLED;
+		}
+
+		if (switch_result == -3)
+			DisplayMessage("DISC1.ID, DISC2.ID, DISC3.ID, or DISC4.ID was not found.");
+		else
+			DisplayMessage("Failed to load new disc.");
+
+		// On failure, also check for Cross button to retry
+		timeout = 180;
+		while (timeout-- > 0 && choice == 0)
+		{
+			DiscSwap_Service();
+			if (pad_state.press & PAD_CROSS)
+			{
+				// Cross pressed - restart disc check
+				DiscSwap_WaitForButtonRelease();
+				choice = 2;
+			}
+			else if (pad_state.press & PAD_CIRCLE || pad_state.press & PAD_START || pad_state.press & PAD_SELECT)
+			{
+				// Any other button - exit
+				DiscSwap_WaitForButtonRelease();
+				choice = 1;
+			}
+		}
+		if (choice == 2)
+			continue;
+		return switch_result;
+	}
+}
+
+// Boot the freshly inserted disc's own executable, straight into the
+// picked song. Every disc build only contains its own songs, characters
+// and stages, so once the drive holds a different disc than this
+// executable was built for, execution must move over: this build has no
+// stage defs (or code) for the new disc's songs and would probe chart
+// paths that cannot exist there.
+//
+// The pending pick rides a RAM handoff (SWAPBOOT_ADDR): our CRT0 hardcodes
+// main's argv, so LoadExec parameters could never reach the new program.
+// The slot sits below the stack top and above every heap end, is written
+// here, writeback-flushed, and consumed once by the new program's boot
+// (then cleared); a power-on boot sees garbage there and starts its menu.
+//
+// Deliberately minimal teardown and no BIOS logo: XA is already stopped
+// by the swap flow, and pad/callbacks stay up so a failed boot can still
+// fall back to the menu below. All pre-transfer waits are bounded, and
+// the BIOS loader is entered with the drive in normal data-sector mode.
+// Returns 0 on the boot path (never actually returns), 1 when the new
+// disc is not bootable (caller should back out to song select).
+int DiscSwap_BootDisc(int disc, int stage_id, int diff, int story)
+{
+	CdlFILE exe;
+	char message[48];
+	SwapBootRequest *req = (SwapBootRequest*)SWAPBOOT_ADDR;
+	int ready_frames = 0;
+
+	// Prove the new disc's program is actually readable before doing
+	// anything irreversible. Same name every disc carries (see BOOT).
+	if (CdSearchFile(&exe, "\\SCUS_412.05;1") == NULL)
+	{
+		DisplayMessage("Could not read disc.");
+		DiscSwap_WaitFramesOrCancel(180);
+		return 1;
 	}
 
-	if (switch_result == DISC_SWAP_CANCELLED)
+	sprintf(message, "Loading disc %d...", currentDisc);
+	DisplayMessage(message);
+
+	// Bounded drive-ready wait: the filesystem just proved readable, so
+	// this normally passes instantly.
+	while (ready_frames++ < 180)
 	{
-		DisplayMessage("Disc swap cancelled.");
-		return DISC_SWAP_CANCELLED;
+		if (!DiscSwap_DriveOpen() && CdDiskReady(1) == CdlComplete)
+			break;
+		DiscSwap_Service();
+		if (pad_state.press & PAD_CIRCLE)
+		{
+			DiscSwap_WaitForButtonRelease();
+			return 1;
+		}
+	}
+	if (DiscSwap_DriveOpen() || CdDiskReady(1) != CdlComplete)
+	{
+		DisplayMessage("Could not read disc.");
+		DiscSwap_WaitFramesOrCancel(180);
+		return 1;
 	}
 
-	if (switch_result == -3)
-		DisplayMessage("DISC1.ID, DISC2.ID, DISC3.ID, or DISC4.ID was not found.");
-	else
-		DisplayMessage("Failed to load new disc.");
-	return switch_result;
+	// XA playback leaves the drive in 2340-byte XA mode. Zero clears the
+	// sector-size flags and selects the normal 2048-byte data mode required
+	// by the BIOS executable loader.
+	{
+		u8 data_mode = 0;
+		CdControlB(CdlSetmode, &data_mode, NULL);
+		CdSync(0, NULL);
+	}
+
+	// Arm the handoff only once the target is ready to launch. Any callback
+	// left by streamed playback must not run while the BIOS loads the EXE.
+	req->disc = (unsigned char)disc;
+	req->id = (unsigned char)stage_id;
+	req->diff = (unsigned char)diff;
+	req->story = (unsigned char)(story ? 1 : 0);
+	req->sum = SWAPBOOT_MAGIC ^ SWAPBOOT_XOR ^ (unsigned long)disc ^
+		(unsigned long)stage_id ^ (unsigned long)diff ^ (unsigned long)(story ? 1 : 0);
+	req->magic = SWAPBOOT_MAGIC;
+	CdReadyCallback(NULL);
+
+	// Write back the handoff before transferring control. Do not enter a
+	// critical section here: LoadExec reads the executable from CD-ROM and
+	// relies on CD interrupts while it waits. Masking interrupts at this
+	// point leaves the loader waiting forever on the "Loading disc" screen.
+	FlushCache();
+	LoadExec("cdrom:\\SCUS_412.05;1", 0, 0);
+
+	// LoadExec should not return for a verified-readable disc.
+	req->magic = 0;
+	FlushCache();
+	DisplayMessage("Boot failed.");
+	DiscSwap_WaitFramesOrCancel(180);
+	return 1;
 }
 
 void CheckDiscSwap(void)

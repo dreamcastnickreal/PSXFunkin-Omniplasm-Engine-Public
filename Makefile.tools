@@ -3,17 +3,23 @@ TOOL_DIRS = tools/funkinisopak tools/funkinarcpak tools/funkinchartpak \
 	tools/psxavenc tools/psxtools tools/xainterleave \
 	tools/funkinmultitool
 
+# Python-only tools (no .exe; `make` inside each dir validates them)
+PY_TOOL_DIRS = tools/funkinmodchartpak
+
 TOOLS = $(foreach tool,$(TOOL_DIRS),$(tool)/$(notdir $(tool)).exe)
 
-all: $(TOOLS)
+all: $(TOOLS) $(PY_TOOL_DIRS)
+
+$(PY_TOOL_DIRS):
+	cd $@ && $(MAKE)
 
 $(TOOLS):
 	cd $(dir $@) && $(MAKE)
 
 clean:
 	rm -f $(TOOLS)
-	@for tool in $(TOOL_DIRS); do \
+	@for tool in $(TOOL_DIRS) $(PY_TOOL_DIRS); do \
 		$(MAKE) -C $$tool clean 2>/dev/null || true; \
 	done
 
-.PHONY: all clean
+.PHONY: all clean $(PY_TOOL_DIRS)
