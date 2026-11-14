@@ -376,6 +376,12 @@ static void STR_InitStream(void)
 	str_double_speed = false;
 
 	STR_ResetDecodeState();
+
+	/* The movie is now the framebuffer background. Keep the draw environment
+	 * from clearing it to black; gameplay notes and HUD are drawn afterward
+	 * through the normal ordering table. STR_PlayFileEx restores clearing
+	 * when the movie loop exits. */
+	Gfx_DisableClear();
 }
 
 static void STR_StopStream(void)
@@ -526,15 +532,37 @@ static void STR_RenderFrame(StreamBuffer *frame)
 	);
 }
 
+static void STR_WaitForInitialDecode(void)
+{
+	/* Frame zero is the only frame that has no previous movie image to keep
+	 * on screen. Wait for all MDEC slices so the first presentation cannot
+	 * begin with an empty/black framebuffer. */
+	if (str_ctx->out_active)
+		DecDCToutSync(0);
+	DrawSync(0);
+}
+
 static void STR_RestoreVideoBackground(void)
 {
 	if (!str_ctx->cache_ready)
 		return;
 
+	/* PutDrawEnv/DrawOTag from Gfx_FlipWithoutOT must finish before the
+	 * decoded pixels are copied into the framebuffer. LoadImage is a GPU
+	 * transfer; wait for the complete set before gameplay draws over it. */
+	DrawSync(0);
+
+	/* Clear the full draw clip to black before loading video. With
+	 * Gfx_DisableClear() active during STR and LoadImage only overwriting
+	 * the decoded video slices, leftover pixels from previous frames would
+	 * persist as ghosting/trail duplicates outside the video area. */
+	RECT *clip = Gfx_GetDrawClip();
+	ClearImage(clip, 0, 0, 0);
+	DrawSync(0);
+
 	u8 cache = str_ctx->display_cache;
 	u8 slice_count = str_ctx->cache_width[cache];
 	s16 height = str_ctx->cache_height[cache];
-	RECT *clip = Gfx_GetDrawClip();
 	RECT dst;
 
 	dst.x = clip->x + ((clip->w - (slice_count * BLOCK_SIZE)) / 2);
@@ -547,6 +575,9 @@ static void STR_RestoreVideoBackground(void)
 		LoadImage(&dst, str_ctx->slices[cache][slice]);
 		dst.x += BLOCK_SIZE;
 	}
+
+	/* Do not let the next draw-environment clear race the image upload. */
+	DrawSync(0);
 }
 
 /*
@@ -556,7 +587,16 @@ static void STR_RestoreVideoBackground(void)
  */
 static void Str_Update(u8 *video_clock)
 {
-	/* Restore a clean movie background before this tick's HUD ordering table. */
+	/* Stage_Tick owns the normal pause menu. Keep calling it while paused so
+	 * the menu receives input and draws over the cached movie frame. */
+	if (stage.note_scroll >= 0)
+		Stage_Tick();
+
+	Str_SetPaused(stage.paused);
+
+	/* Restore the movie image first, then draw the pending gameplay ordering
+	 * table over it. Gfx_DisableClear() is active for the whole STR session,
+	 * so applying the draw environment cannot erase the movie background. */
 	STR_RestoreVideoBackground();
 	Gfx_FlipWithoutOT();
 
@@ -567,13 +607,6 @@ static void Str_Update(u8 *video_clock)
 		STR_StopStream();
 		return;
 	}
-
-	/* Stage_Tick owns the normal pause menu. Keep calling it while paused so
-	 * the menu receives input and draws over the cached movie frame. */
-	if (stage.note_scroll >= 0)
-		Stage_Tick();
-
-	Str_SetPaused(stage.paused);
 
 
 	if (!stage.movie_is_playing || stage.movie_paused)
@@ -687,7 +720,11 @@ void Str_SwitchToAltMiss(boolean to_miss, u32 pos_ms)
 	CdControl(CdlReadS, (u8*)&loc, 0);
 	StreamBuffer *first = get_next_frame();
 	if (first == NULL) STR_StopStream();
-	else STR_RenderFrame(first);
+	else
+	{
+		STR_RenderFrame(first);
+		STR_WaitForInitialDecode();
+	}
 	// preserve vocal
 	if (was_vocal) { stage.flag |= STAGE_FLAG_VOCAL_ACTIVE; Audio_ChannelXA(stage.stage_def->music_channel); }
 	else { stage.flag &= ~STAGE_FLAG_VOCAL_ACTIVE; Audio_ChannelXA(stage.stage_def->music_channel+1); }
@@ -752,7 +789,10 @@ void Str_PlayFileEx(CdlFILE* file, boolean keep_game_xa, int fps_num, int fps_de
 	if (first_frame == NULL)
 		STR_StopStream();
 	else
+	{
 		STR_RenderFrame(first_frame);
+		STR_WaitForInitialDecode();
+	}
 
 	u8 video_clock = 0;
 	u8 movie_ms_remainder = 0;

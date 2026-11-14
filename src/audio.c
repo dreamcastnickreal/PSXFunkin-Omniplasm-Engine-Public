@@ -9,6 +9,7 @@
 #include "lz4dec.h"
 #include "io.h"
 #include "main.h"
+#include "mem.h"
 #include "stage.h"
 
 #include "disc_swap_disc1.h"
@@ -702,7 +703,7 @@ u8 Audio_GetLoudness(u8 band)
 /* .VAG file loader */
 #define VAG_HEADER_SIZE 48
 #define VAG_RATE_DEFAULT 44100
-#define VAG_RATE_ENTRIES 64
+#define VAG_RATE_ENTRIES 32
 static int lastChannelUsed = 0;
 
 //SPU address -> sample rate map so voices play at the VAG's own pitch
@@ -744,7 +745,7 @@ static u32 Audio_LoadVAGLZ4Data(u32 *sound, u32 sound_size) {
 	u32 total_size, chunk_size, addr, file_pos;
 	u32 offset = 0;
 	u32 xfer_size;
-	static u8 chunk_buf[4096];
+	u8 *chunk_buf = NULL;
 
 	if (sound_size < VAG_HEADER_SIZE)
 		return 0;
@@ -752,9 +753,13 @@ static u32 Audio_LoadVAGLZ4Data(u32 *sound, u32 sound_size) {
 		((u32)data[14] << 8) | (u32)data[15];
 	chunk_size = (u32)data[8] | ((u32)data[9] << 8) |
 		((u32)data[10] << 16) | ((u32)data[11] << 24);
-	if (total_size == 0 || total_size > 0x80000u || chunk_size == 0 || chunk_size > sizeof(chunk_buf) ||
+	if (total_size == 0 || total_size > 0x80000u || chunk_size == 0 || chunk_size > 4096u ||
 		(chunk_size & 63u) != 0 ||
 		(total_size & 15u) != 0)
+		return 0;
+
+	chunk_buf = (u8 *)Mem_Alloc(4096);
+	if (chunk_buf == NULL)
 		return 0;
 
 	xfer_size = (total_size + 63u) & 0xffffffc0u;
@@ -762,6 +767,7 @@ static u32 Audio_LoadVAGLZ4Data(u32 *sound, u32 sound_size) {
 	if (addr > 0x80000u || xfer_size > 0x80000u - addr)
 	{
 		printf("FATAL: SPU RAM overflow! (%u bytes overflowing)\n", xfer_size - (0x80000u - addr));
+		Mem_Free(chunk_buf);
 		return 0;
 	}
 	file_pos = VAG_HEADER_SIZE;
@@ -776,6 +782,7 @@ static u32 Audio_LoadVAGLZ4Data(u32 *sound, u32 sound_size) {
 		if (file_pos > sound_size || sound_size - file_pos < 4u) {
 			printf("VAG LZ4: truncated block header at %u/%u\n", file_pos, sound_size);
 			audio_alloc_ptr = addr;
+			Mem_Free(chunk_buf);
 			return 0;
 		}
 		comp_len = (u32)data[file_pos] | ((u32)data[file_pos + 1] << 8) | ((u32)data[file_pos + 2] << 16) | ((u32)data[file_pos + 3] << 24);
@@ -783,11 +790,13 @@ static u32 Audio_LoadVAGLZ4Data(u32 *sound, u32 sound_size) {
 		if (comp_len == 0 || comp_len > sound_size - file_pos) {
 			printf("VAG LZ4: invalid compressed chunk length (%u at %u/%u)\n", comp_len, file_pos, sound_size);
 			audio_alloc_ptr = addr;
+			Mem_Free(chunk_buf);
 			return 0;
 		}
 		if (LZ4Dec_Decode(data + file_pos, comp_len, chunk_buf, chunk_len) != (int)chunk_len) {
 			printf("VAG LZ4: decode failed at chunk %u (size=%u)\n", offset / chunk_size, chunk_len);
 			audio_alloc_ptr = addr;
+			Mem_Free(chunk_buf);
 			return 0;
 		}
 		file_pos += comp_len;
@@ -799,6 +808,8 @@ static u32 Audio_LoadVAGLZ4Data(u32 *sound, u32 sound_size) {
 		SpuIsTransferCompleted(SPU_TRANSFER_WAIT);
 		offset += chunk_len;
 	}
+
+	Mem_Free(chunk_buf);
 
 	if (file_pos != sound_size)
 	{

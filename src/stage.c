@@ -1187,19 +1187,6 @@ static void Stage_NoteCheck(PlayerState *this, u8 type)
 
 	//Missed a note
 	this->arrow_hitan[type % stage.keys] = -1;
-
-	// Suppress miss registration briefly after swap
-	if (stage.swap_grace_frames == 0)
-	{
-		if (!stage.prefs.ghost)
-		{
-			Stage_CheckMissAnimation(this, type);
-			Stage_MissNote(this);
-			this->health -= 400;
-			this->score -= 10;
-			this->refresh_score = true;
-		}
-	}
 }
 
 static void Stage_SustainCheck(PlayerState *this, u8 type)
@@ -1262,6 +1249,10 @@ static void Stage_ProcessPlayer(PlayerState *this, Pad *pad, boolean playing)
 			//Advance cur_note past notes that are past their late-safe
 			//window so all per-key checks below start from a later
 			//position and scan fewer already-dead notes each frame.
+			//Notes skipped here are past their timing window and cannot
+			//be hit, so they are counted as misses instead of being
+			//silently dropped (which previously made notes un-missable
+			//once they scrolled past a certain point).
 			{
 				Note *notes_end = Stage_GetNotesEnd();
 				while (stage.cur_note < notes_end && stage.cur_note->pos != CHART_POS_END)
@@ -1269,7 +1260,30 @@ static void Stage_ProcessPlayer(PlayerState *this, Pad *pad, boolean playing)
 					fixed_t note_fp = (fixed_t)stage.cur_note->pos << FIXED_SHIFT;
 					if (note_fp + stage.late_safe >= stage.note_scroll)
 						break;
-					stage.cur_note++;
+
+					Note *note = stage.cur_note;
+					if (!(note->type & (NOTE_FLAG_HIT | NOTE_FLAG_MINE |
+										NOTE_FLAG_PHANTOM | NOTE_FLAG_POLICE |
+										NOTE_FLAG_MAGIC)))
+					{
+						u8 i = note->is_opponent;
+						boolean bot = stage.prefs.botplay || ((stage.prefs.mode >= StageMode_2P) ? 0 : note->is_opponent);
+						if (!bot &&
+						    (stage.prefs.mode < StageMode_Net1 ||
+						     i == ((stage.prefs.mode == StageMode_Net1) ? 0 : 1)))
+						{
+							PlayerState *this = &stage.player_state[i];
+							this->health -= 475;
+							Stage_CutVocal();
+							Stage_MissNote(this);
+						}
+					}
+					note->type |= NOTE_FLAG_HIT;
+
+					if ((stage.cur_note + 1) < notes_end)
+						stage.cur_note++;
+					else
+						break;
 				}
 			}
 
@@ -2849,59 +2863,75 @@ static void Stage_DrawNotes(boolean back)
 			offset = 0;
 		}
 
-		//Check if went above screen
+		// Check if went above screen
 		if (y < FIXED_DEC(-stage.note.size / 2 - SCREEN_HEIGHT2, 1))
 		{
-			//Wait for note to exit late time
+			// Wait for note to exit late time
 			if (note_fp + stage.late_safe >= stage.note_scroll)
 				continue;
 
+			// Skip misses during swap grace
 			if (!stage.movie_is_playing && stage.swap_grace_frames > 0)
 			{
 				note->type |= NOTE_FLAG_HIT;
+
 				if ((stage.cur_note + 1) < notes_end)
 					stage.cur_note++;
+
 				continue;
 			}
 
-			if (stage.movie_is_playing &&
-			    stage.stage_id != StageId_Max &&
-			    stage.stage_id != StageId_Max)
+			// Skip misses during movies
+			if (stage.movie_is_playing)
 			{
 				note->type |= NOTE_FLAG_HIT;
+
 				if ((stage.cur_note + 1) < notes_end)
 					stage.cur_note++;
+
 				continue;
 			}
 
-				if ((note->type == NOTE_FLAG_DANGER) && !bot)
+			// Only process notes that haven't already been handled
+			if (!(note->type & (NOTE_FLAG_HIT | NOTE_FLAG_MINE |
+								NOTE_FLAG_PHANTOM | NOTE_FLAG_POLICE |
+								NOTE_FLAG_MAGIC)) && !bot)
+			{
+				// DANGER note
+				if (note->type & NOTE_FLAG_DANGER)
 				{
-				this->health -= 4750;
+					this->health -= 4750;
 					Stage_CutVocal();
 					Stage_MissNote(this);
 				}
-
-				if ((note->type == NOTE_FLAG_STATIC) && !bot)
+				// STATIC note
+				else if (note->type & NOTE_FLAG_STATIC)
 				{
 					Audio_PlaySound(Sounds[4], 0x3fff);
+
 					this->health -= 2000;
 					stage.hitstatic = 10;
+
 					Stage_CutVocal();
 					Stage_MissNote(this);
 				}
-
-				if (!(note->type & (NOTE_FLAG_HIT | NOTE_FLAG_MINE | NOTE_FLAG_PHANTOM | NOTE_FLAG_POLICE | NOTE_FLAG_MAGIC)) && !bot)
+				// Regular missed note
+				else
 				{
-					if (stage.prefs.mode < StageMode_Net1 || i == ((stage.prefs.mode == StageMode_Net1) ? 0 : 1))
+					if (stage.prefs.mode < StageMode_Net1 ||
+						i == ((stage.prefs.mode == StageMode_Net1) ? 0 : 1))
 					{
-						// Missed note
 						this->health -= 475;
 						Stage_CutVocal();
 						Stage_MissNote(this);
+					}
 				}
 			}
 
-			//Update current note
+			// Mark note as processed so it cannot be missed repeatedly
+			note->type |= NOTE_FLAG_HIT;
+
+			// Update current note
 			if ((stage.cur_note + 1) < notes_end)
 				stage.cur_note++;
 		}
@@ -6234,7 +6264,12 @@ void Stage_Tick(void)
 					else
 					{
 						// XA temporarily unavailable (ARC load, seek, resync)
+						// or paused by STR stopping the CD drive. Keep local
+						// time advancing so the chart doesn't freeze; it will be
+						// resynced to XA when playback resumes.
 						playing = true;
+						stage.song_time += timer_dt;
+						stage.interp_time += timer_dt;
 					}
 
                     if (!playing && !stage.movie_is_playing)

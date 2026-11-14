@@ -20,8 +20,10 @@
 #endif
 
 //Gfx state
-DISPENV disp[2];
-DRAWENV draw[2];
+// One physical VRAM framebuffer: the display and draw environments are
+// shared by both CPU-side ordering-table/primitive-buffer sets.
+static DISPENV disp;
+static DRAWENV draw;
 u8 db;
 
 static u32 *ot[2];        //Ordering tables
@@ -68,7 +70,7 @@ static void Gfx_FlushDeferredFrees(void)
 //don't pay LZ4 decompress every time. Bounded at 32 entries; evicts oldest
 //on miss. Cached buffers are freed by Gfx_FlushInflateCache() (called when
 //ARCs are unloaded/swapped) and Gfx_Quit().
-#define GFX_INFLATE_CACHE_MAX 32
+#define GFX_INFLATE_CACHE_MAX 16
 static IO_Data gfx_inflate_src[GFX_INFLATE_CACHE_MAX];
 static u8  *gfx_inflate_buf[GFX_INFLATE_CACHE_MAX];
 static u32  gfx_inflate_size[GFX_INFLATE_CACHE_MAX];
@@ -467,15 +469,14 @@ void Gfx_Init(void)
 {
 	Gfx_AllocBuffers(GFX_OTLEN_DEFAULT, GFX_PRIBUFF_LEN_DEFAULT);
 
-	//Reset GPU
+	// Reset GPU
 	ResetGraph(0);
-	
-	//Initialize display environment
-	SetDefDispEnv(&disp[0], 0, 0, 320, 240);
-	SetDefDispEnv(&disp[1], 0, 240, 320, 240);
-	//Initialize draw environment
-	SetDefDrawEnv(&draw[0], 0, 240, 320, 240);
-	SetDefDrawEnv(&draw[1], 0, 0, 320, 240);
+
+	// One display environment and one drawing environment, both targeting
+	// the sole framebuffer at VRAM (0, 0). The two OTs and primitive buffers
+	// below remain separate CPU-side frame workspaces.
+	SetDefDispEnv(&disp, 0, 0, 320, 240);
+	SetDefDrawEnv(&draw, 0, 0, 320, 240);
 	
 	//Set video mode depending on BIOS region
 	switch(*(char*)0xbfc7ff52)
@@ -485,7 +486,7 @@ void Gfx_Init(void)
 #ifdef USE_LIBSND
 			SsSetTickMode(SS_TICK50);
 #endif
-			disp[0].screen.y = disp[1].screen.y = 24;
+			disp.screen.y = 24;
 			break;
 		default:
 			SetVideoMode(MODE_NTSC);
@@ -496,9 +497,8 @@ void Gfx_Init(void)
 	}
 	
 	//Set draw background
-	draw[0].isbg = draw[1].isbg = 1;
-	setRGB0(&draw[0], 0, 0, 0);
-	setRGB0(&draw[1], 0, 0, 0);
+	draw.isbg = 1;
+	setRGB0(&draw, 0, 0, 0);
 
 	Gfx_ClearTint();
 	Gfx_ClearTintSkipColors();
@@ -530,65 +530,64 @@ void Gfx_Quit(void)
 
 void Gfx_Flip(void)
 {
-	//Sync
-	DrawSync(0);
-	//Prior frames' GPU work is done: release deferred upload buffers
-	Gfx_FlushDeferredFrees();
-	//Non-blocking VSync(0): frame pacing left to host/emulator, gameplay
-	//optimized below to fit within one VBlank window at 60Hz NTSC.
-	VSync(0);
+    DrawSync(0);
+    Gfx_FlushDeferredFrees();
 
-	//Apply environments
-	PutDispEnv(&disp[db]);
-	PutDrawEnv(&draw[db]);
+    VSync(0);
 
-	//Enable display
-	SetDispMask(1);
+    PutDispEnv(&disp);
+    PutDrawEnv(&draw);
 
-	//Draw screen
-	DrawOTag(ot[db] + gfx_otlen - 1);
+    SetDispMask(1);
 
-	//Flip buffers
-	db ^= 1;
-	nextpri = pribuff[db];
-	nextpri_end = pribuff[db] + gfx_pribuff_len;
-	ClearOTagR(ot[db], gfx_otlen);
+    DrawOTag(ot[db] + gfx_otlen - 1);
+
+    db ^= 1;
+
+    nextpri = pribuff[db];
+    nextpri_end = pribuff[db] + gfx_pribuff_len;
+
+    ClearOTagR(ot[db], gfx_otlen);
 }
 
 void Gfx_FlipWithoutOT(void)
 {
-	DrawOTag(ot[db] + gfx_otlen - 1);
-  db ^= 1;
+    /* Finish the previous frame before changing the sole draw environment.
+     * STR restores its movie pixels after this function returns. */
+    DrawSync(0);
 
-  nextpri = pribuff[db];
-	nextpri_end = pribuff[db] + gfx_pribuff_len;
-	ClearOTagR(ot[db], gfx_otlen);
+    PutDispEnv(&disp);
+    PutDrawEnv(&draw);
+    SetDispMask(1);
 
-  PutDrawEnv(&draw[db]);
-  PutDispEnv(&disp[db]);
-  //Enable display
-	SetDispMask(1);
+    DrawOTag(ot[db] + gfx_otlen - 1);
+
+    db ^= 1;
+
+    nextpri = pribuff[db];
+    nextpri_end = pribuff[db] + gfx_pribuff_len;
+
+    ClearOTagR(ot[db], gfx_otlen);
 }
 
 RECT* Gfx_GetDrawClip(void)
 {
-	return &draw[db].clip;
+	return &draw.clip;
 }
 
 void Gfx_SetClear(u8 r, u8 g, u8 b)
 {
-	setRGB0(&draw[0], r, g, b);
-	setRGB0(&draw[1], r, g, b);
+	setRGB0(&draw, r, g, b);
 }
 
 void Gfx_EnableClear(void)
 {
-	draw[0].isbg = draw[1].isbg = 1;
+	draw.isbg = 1;
 }
 
 void Gfx_DisableClear(void)
 {
-	draw[0].isbg = draw[1].isbg = 0;
+	draw.isbg = 0;
 }
 
 //VRAM occupancy tracker for automatic atlas placement
@@ -600,12 +599,13 @@ static u8 gfx_vram_occ[(GFX_VRAM_CELLS_X * GFX_VRAM_CELLS_Y + 7) >> 3];
 
 void Gfx_VramReset(void)
 {
-	u16 i;
-	for (i = 0; i < (u16)sizeof(gfx_vram_occ); i++)
-		gfx_vram_occ[i] = 0;
-	//Reserve both framebuffers (draw/display at (0,0) and (0,240))
-	Gfx_VramMark(0, 0, 320, 240);
-	Gfx_VramMark(0, 240, 320, 240);
+    u16 i;
+
+    for (i = 0; i < (u16)sizeof(gfx_vram_occ); i++)
+        gfx_vram_occ[i] = 0;
+
+    // Reserve only the framebuffer at (0, 0)
+    Gfx_VramMark(0, 0, 320, 240);
 }
 
 void Gfx_VramMark(s16 x, s16 y, s16 w, s16 h)
