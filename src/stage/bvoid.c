@@ -45,3 +45,4 @@ StageBack *Back_BVoid_New(void)
 	
 	return (StageBack*)this;
 }
+

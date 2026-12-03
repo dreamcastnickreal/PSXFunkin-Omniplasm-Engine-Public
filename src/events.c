@@ -6,6 +6,9 @@
 
 #include "events.h"
 #include "stage.h"
+#include "mechanics.h"
+#include <string.h>
+#include <stdint.h>
 #include "timer.h"
 #include "random.h"
 #include "mutil.h"
@@ -359,7 +362,7 @@ static void Events_DrawCDRScaled(const char *text, fixed_t x, fixed_t y, FontAli
             (src.w * scale) << FIXED_SHIFT,
             (src.h * scale) << FIXED_SHIFT
         };
-        Stage_DrawTexCol(&stage.font_cdr.tex, &src, &dst, stage.bump, stage.camera.hudangle, r, g, b);
+        Stage_DrawTexCol(&stage.font_cdr.tex, &src, &dst, stage.bump, FIXED_DEC(100,100), stage.camera.hudangle, r, g, b);
         x += (font_cdrmap[c].charW - 1) * scale << FIXED_SHIFT;
     }
 }

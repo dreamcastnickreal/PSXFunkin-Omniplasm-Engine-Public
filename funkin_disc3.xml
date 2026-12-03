@@ -44,6 +44,7 @@
 				<file name = "phase3.tim" type = "data" source = "iso/stage/phase3.tim"/>
 				<file name = "static.tim" type = "data" source = "iso/stage/static.tim"/>
 				<file name = "pause.tim" type = "data" source = "iso/stage/pause.tim"/>
+				<file name = "unown.tim" type = "data" source = "iso/stage/unown.tim"/>
 			</dir>
 
 			<!-- Note assets -->

@@ -77,7 +77,7 @@ struct Note
 };
 
 // Shared packed-chart events
-#define EVENTS_FLAG_VARIANT 0x000FFFFC
+#define EVENTS_FLAG_VARIANT 0x001FFFFC
 #define EVENTS_FLAG_SPEED (1 << 2)
 #define EVENTS_FLAG_GF (1 << 3)
 #define EVENTS_FLAG_CAMZOOM (1 << 4)
@@ -2211,6 +2211,8 @@ static int PackCNE(json &j, json &meta, bool has_meta, const std::string &in_pat
 
     std::set<std::string> warned;
     std::vector<ParsedNote> parsed;
+    std::vector<Event> events;
+    std::vector<FocusSeg> segs;
     {
         size_t li = 0;
         for (auto &sl : j["strumLines"])
@@ -2229,6 +2231,44 @@ static int PackCNE(json &j, json &meta, bool has_meta, const std::string &in_pat
                 if (!n.is_object())
                     continue;
                 int id = (int)JsonDouble(n.value("id", json()), 0.0);
+                if (id == -1)
+                {
+                    // Forever Engine event note: parse its events array
+                    auto evit = n.find("events");
+                    if (evit != n.end() && evit->is_array())
+                    {
+                        double ms = JsonDouble(n.value("time", json()), 0.0);
+                        uint64_t pos = (uint64_t)std::floor(tl.StepOfMs(ms) * 12.0 + 0.5);
+                        for (auto &evj : *evit)
+                        {
+                            if (!evj.is_object())
+                                continue;
+                            std::string name = JsonString(evj.value("name", evj.value("e", json())));
+                            std::string v1 = "";
+                            std::string v2 = "";
+                            auto pv = evj.find("params");
+                            if (pv != evj.end() && pv->is_array())
+                            {
+                                if (!pv->empty()) v1 = JsonString((*pv)[0]);
+                                if (pv->size() > 1) v2 = JsonString((*pv)[1]);
+                            }
+                            else
+                            {
+                                auto vv = evj.find("value");
+                                if (vv != evj.end() && vv->is_array())
+                                {
+                                    if (!vv->empty()) v1 = JsonString((*vv)[0]);
+                                    if (vv->size() > 1) v2 = JsonString((*vv)[1]);
+                                }
+                            }
+                            json arr = json::array({name, v1, v2});
+                            Event ne;
+                            ne.pos = pos;
+                            Events_Read(arr, ne, events, &segs, pos);
+                        }
+                    }
+                    continue;
+                }
                 if (id < 0)
                     continue;
                 int type = (int)JsonDouble(n.value("type", json()), 0.0);
@@ -2262,8 +2302,6 @@ static int PackCNE(json &j, json &meta, bool has_meta, const std::string &in_pat
     if (gf_skipped > 0)
         std::cout << "warning: skipped " << gf_skipped << " girlfriend-strumline notes (no PSX lane)" << '\n';
 
-    std::vector<Event> events;
-    std::vector<FocusSeg> segs;
     for (auto &r : raws)
     {
         uint64_t pos = (uint64_t)std::floor(tl.StepOfMs(r.ms) * 12.0 + 0.5);

@@ -20,6 +20,7 @@
 		//Song info
 		{FIXED_DEC(32,10),FIXED_DEC(32,10),FIXED_DEC(32,10)},
 				
+		FIXED_DEC(1,1), FIXED_DEC(1,1),   // player_scroll_speed_mult, opponent_scroll_speed_mult
 		//Song info
 		6, 1,
 		XA_Aethos, 0,
@@ -47,6 +48,7 @@
 		//Song info
 		{FIXED_DEC(3,1),FIXED_DEC(3,1),FIXED_DEC(3,1)},
 				
+		FIXED_DEC(1,1), FIXED_DEC(1,1),   // player_scroll_speed_mult, opponent_scroll_speed_mult
 		//Song info
 		6, 2,
 		XA_RottenSmoothie, 2,
@@ -74,6 +76,7 @@
 		//Song info
 		{FIXED_DEC(31,10),FIXED_DEC(31,10),FIXED_DEC(31,10)},
 				
+		FIXED_DEC(1,1), FIXED_DEC(1,1),   // player_scroll_speed_mult, opponent_scroll_speed_mult
 		//Song info
 		6, 3,
 		XA_Twiddlefinger, 0,
@@ -101,6 +104,7 @@
 		//Song info
 		{FIXED_DEC(29,10),FIXED_DEC(29,10),FIXED_DEC(29,10)},
 				
+		FIXED_DEC(1,1), FIXED_DEC(1,1),   // player_scroll_speed_mult, opponent_scroll_speed_mult
 		//Song info
 		6, 4,
 		XA_CrimsonAwakening, 2,
@@ -128,6 +132,7 @@
 		//Song info
 		{FIXED_DEC(25,10),FIXED_DEC(25,10),FIXED_DEC(25,10)},
 				
+		FIXED_DEC(1,1), FIXED_DEC(1,1),   // player_scroll_speed_mult, opponent_scroll_speed_mult
 		//Song info
 		6, 5,
 		XA_WellDone, 0,
@@ -155,6 +160,7 @@
 		//Song info
 		{FIXED_DEC(28,10),FIXED_DEC(28,10),FIXED_DEC(28,10)},
 				
+		FIXED_DEC(1,1), FIXED_DEC(1,1),   // player_scroll_speed_mult, opponent_scroll_speed_mult
 		//Song info
 		6, 6,
 		XA_HateBoner, 2,

@@ -280,7 +280,7 @@ void Font_CDR_DrawCol(struct FontData *this, const char *text, s32 x, s32 y, Fon
 		if (gameloop == GameLoop_Stage)
 		{
 			RECT_FIXED dst = {x - FIXED_DEC(alignoffset,1), y, src.w << FIXED_SHIFT, src.h << FIXED_SHIFT};
-			Stage_DrawTexCol(&this->tex, &src, &dst, stage.bump, stage.camera.hudangle, r, g, b);
+			Stage_DrawTexCol(&this->tex, &src, &dst, stage.bump, FIXED_DEC(100,100), stage.camera.hudangle, r, g, b);
 			x += ((font_cdrmap[c].charW - 1) << FIXED_SHIFT) + (this->letter_spacing << FIXED_SHIFT);
 		}
 		else

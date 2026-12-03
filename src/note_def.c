@@ -5,7 +5,7 @@
 #include "pad.h"
 
 //4K
-int note_x4k_normal[8] = {
+const int note_x4k_normal[8] = {
 	// BF - normal
 	FIXED_DEC(26,1)  + FIXED_DEC(SCREEN_WIDEADD,4),
 	FIXED_DEC(60,1)  + FIXED_DEC(SCREEN_WIDEADD,4),//+34
@@ -18,7 +18,7 @@ int note_x4k_normal[8] = {
 	FIXED_DEC(-26,1)  - FIXED_DEC(SCREEN_WIDEADD,4),
 };
 
-int note_x4k_flipped[8] = {
+const int note_x4k_flipped[8] = {
 	// BF - flipped (on left side, like 5k)
 	FIXED_DEC(-128,1) - FIXED_DEC(SCREEN_WIDEADD,4),
 	FIXED_DEC(-94,1)  - FIXED_DEC(SCREEN_WIDEADD,4),
@@ -32,7 +32,7 @@ int note_x4k_flipped[8] = {
 };
 
 //5K
-int note_x5k_normal[10] = {
+const int note_x5k_normal[10] = {
 	// BF - normal
 	FIXED_DEC(16-10,1)  + FIXED_DEC(SCREEN_WIDEADD,4),
 	FIXED_DEC(50-10,1)  + FIXED_DEC(SCREEN_WIDEADD,4),//+34
@@ -47,7 +47,7 @@ int note_x5k_normal[10] = {
 	FIXED_DEC(-26-10,1)  - FIXED_DEC(SCREEN_WIDEADD,4),
 };
 
-int note_x5k_flipped[10] = {
+const int note_x5k_flipped[10] = {
 	//BF
 	 FIXED_DEC(-150 + 10,1) - FIXED_DEC(SCREEN_WIDEADD,4),
 	 FIXED_DEC(-118 + 10,1) - FIXED_DEC(SCREEN_WIDEADD,4),//+34
@@ -63,7 +63,7 @@ int note_x5k_flipped[10] = {
 };
 
 //6K
-int note_x6k_normal[12] = {
+const int note_x6k_normal[12] = {
 	// BF - normal
 	FIXED_DEC(26,1)  + FIXED_DEC(SCREEN_WIDEADD,4),
 	FIXED_DEC(50,1)  + FIXED_DEC(SCREEN_WIDEADD,4),//+24
@@ -80,7 +80,7 @@ int note_x6k_normal[12] = {
 	FIXED_DEC(-26,1)  - FIXED_DEC(SCREEN_WIDEADD,4),
 };
 
-int note_x6k_flipped[12] = {
+const int note_x6k_flipped[12] = {
 	// BF - flipped (on left side, like 5k)
 	FIXED_DEC(-146,1) - FIXED_DEC(SCREEN_WIDEADD,4),
 	FIXED_DEC(-122,1) - FIXED_DEC(SCREEN_WIDEADD,4),
@@ -98,7 +98,7 @@ int note_x6k_flipped[12] = {
 };
 
 //7K
-int note_x7k_normal[14] = {
+const int note_x7k_normal[14] = {
 	// BF - normal
 	FIXED_DEC(26,1)  + FIXED_DEC(SCREEN_WIDEADD,4),
 	FIXED_DEC(46,1)  + FIXED_DEC(SCREEN_WIDEADD,4),//+20
@@ -117,7 +117,7 @@ int note_x7k_normal[14] = {
 	FIXED_DEC(-26,1)  - FIXED_DEC(SCREEN_WIDEADD,4),
 };
 
-int note_x7k_flipped[14] = {
+const int note_x7k_flipped[14] = {
 	// BF - flipped (on left side, like 5k)
 	FIXED_DEC(-146,1) - FIXED_DEC(SCREEN_WIDEADD,4),
 	FIXED_DEC(-126,1) - FIXED_DEC(SCREEN_WIDEADD,4),
@@ -137,7 +137,7 @@ int note_x7k_flipped[14] = {
 };
 
 //9K
-int note_x9k_normal[18] = {
+const int note_x9k_normal[18] = {
 	// BF - normal
 	FIXED_DEC(13,1)  + FIXED_DEC(SCREEN_WIDEADD,4),
 	FIXED_DEC(30,1)  + FIXED_DEC(SCREEN_WIDEADD,4),//+17
@@ -160,7 +160,7 @@ int note_x9k_normal[18] = {
 	FIXED_DEC(-13,1)  - FIXED_DEC(SCREEN_WIDEADD,4),
 };
 
-int note_x9k_flipped[18] = {
+const int note_x9k_flipped[18] = {
 	// BF - flipped (on left side, like 5k)
 	FIXED_DEC(-149,1) - FIXED_DEC(SCREEN_WIDEADD,4),
 	FIXED_DEC(-132,1) - FIXED_DEC(SCREEN_WIDEADD,4),
@@ -184,7 +184,7 @@ int note_x9k_flipped[18] = {
 };
 
 // Rotten Smoothie middle (centered BF)
-int note_x4k_rotten_smoothie_middle[8] = {
+const int note_x4k_rotten_smoothie_middle[8] = {
 	// BF
 	FIXED_DEC(26-86,1)  + FIXED_DEC(SCREEN_WIDEADD,4),
 	FIXED_DEC(60-86,1)  + FIXED_DEC(SCREEN_WIDEADD,4),//+34
@@ -197,7 +197,7 @@ int note_x4k_rotten_smoothie_middle[8] = {
 	FIXED_DEC(-26,1)  - FIXED_DEC(SCREEN_WIDEADD,4),
 };
 
-int note_x5k_rotten_smoothie_middle[10] = {
+const int note_x5k_rotten_smoothie_middle[10] = {
 	// BF
 	FIXED_DEC((16-10)-86,1)  + FIXED_DEC(SCREEN_WIDEADD,4),
 	FIXED_DEC((50-10)-86,1)  + FIXED_DEC(SCREEN_WIDEADD,4),//+34
@@ -212,7 +212,7 @@ int note_x5k_rotten_smoothie_middle[10] = {
 	FIXED_DEC(-26-10,1)  - FIXED_DEC(SCREEN_WIDEADD,4),
 };
 
-int note_x6k_rotten_smoothie_middle[12] = {
+const int note_x6k_rotten_smoothie_middle[12] = {
 	// BF
 	FIXED_DEC(26-86,1)  + FIXED_DEC(SCREEN_WIDEADD,4),
 	FIXED_DEC(50-84,1)  + FIXED_DEC(SCREEN_WIDEADD,4),//+24
@@ -229,7 +229,7 @@ int note_x6k_rotten_smoothie_middle[12] = {
 	FIXED_DEC(-26,1)  - FIXED_DEC(SCREEN_WIDEADD,4),
 };
 
-int note_x7k_rotten_smoothie_middle[14] = {
+const int note_x7k_rotten_smoothie_middle[14] = {
 	// BF
 	FIXED_DEC(26-86,1)  + FIXED_DEC(SCREEN_WIDEADD,4),
 	FIXED_DEC(46-86,1)  + FIXED_DEC(SCREEN_WIDEADD,4),//+20
@@ -248,7 +248,7 @@ int note_x7k_rotten_smoothie_middle[14] = {
 	FIXED_DEC(-26,1)  - FIXED_DEC(SCREEN_WIDEADD,4),
 };
 
-int note_x9k_rotten_smoothie_middle[18] = {
+const int note_x9k_rotten_smoothie_middle[18] = {
 	// BF
 	FIXED_DEC(13-86,1)  + FIXED_DEC(SCREEN_WIDEADD,4),
 	FIXED_DEC(30-86,1)  + FIXED_DEC(SCREEN_WIDEADD,4),//+17
@@ -271,16 +271,16 @@ int note_x9k_rotten_smoothie_middle[18] = {
 	FIXED_DEC(-13,1)  - FIXED_DEC(SCREEN_WIDEADD,4),
 };
 
-u16 note_key4k[] = {INPUT_LEFT, INPUT_DOWN, INPUT_UP, INPUT_RIGHT};
-u8 note_anims4k[4][3] = {
+const u16 note_key4k[] = {INPUT_LEFT, INPUT_DOWN, INPUT_UP, INPUT_RIGHT};
+const u8 note_anims4k[4][3] = {
 	{CharAnim_Left,  CharAnim_LeftAlt,  PlayerAnim_LeftMiss},
 	{CharAnim_Down,  CharAnim_DownAlt,  PlayerAnim_DownMiss},
 	{CharAnim_Up,    CharAnim_UpAlt,    PlayerAnim_UpMiss},
 	{CharAnim_Right, CharAnim_RightAlt, PlayerAnim_RightMiss},
 };
 
-u16 note_key5k[] = {INPUT_LEFT5K, INPUT_DOWN5K, INPUT_MIDDLE, INPUT_UP5K, INPUT_RIGHT5K};
-u8 note_anims5k[5][3] = {
+const u16 note_key5k[] = {INPUT_LEFT5K, INPUT_DOWN5K, INPUT_MIDDLE, INPUT_UP5K, INPUT_RIGHT5K};
+const u8 note_anims5k[5][3] = {
 	{CharAnim_Left,  CharAnim_LeftAlt,  PlayerAnim_LeftMiss},
 	{CharAnim_Down,  CharAnim_DownAlt,  PlayerAnim_DownMiss},
 	{CharAnim_Up,    CharAnim_UpAlt,    PlayerAnim_UpMiss},
@@ -288,8 +288,8 @@ u8 note_anims5k[5][3] = {
 	{CharAnim_Right, CharAnim_RightAlt, PlayerAnim_RightMiss},
 };
 
-u16 note_key6k[] = {PAD_LEFT, PAD_UP, PAD_RIGHT, PAD_SQUARE, PAD_CROSS, PAD_CIRCLE};
-u8 note_anims6k[6][3] = {
+const u16 note_key6k[] = {PAD_LEFT, PAD_UP, PAD_RIGHT, PAD_SQUARE, PAD_CROSS, PAD_CIRCLE};
+const u8 note_anims6k[6][3] = {
 	{CharAnim_Left,  CharAnim_LeftAlt,  PlayerAnim_LeftMiss},
 	{CharAnim_Up,    CharAnim_UpAlt,    PlayerAnim_UpMiss},
 	{CharAnim_Right, CharAnim_RightAlt, PlayerAnim_RightMiss},
@@ -298,8 +298,8 @@ u8 note_anims6k[6][3] = {
 	{CharAnim_Right, CharAnim_RightAlt, PlayerAnim_RightMiss},
 };
 
-u16 note_key7k[] = {PAD_LEFT, PAD_UP, PAD_RIGHT, INPUT_MIDDLE, PAD_SQUARE, PAD_CROSS, PAD_CIRCLE};
-u8 note_anims7k[7][3] = {
+const u16 note_key7k[] = {PAD_LEFT, PAD_UP, PAD_RIGHT, INPUT_MIDDLE, PAD_SQUARE, PAD_CROSS, PAD_CIRCLE};
+const u8 note_anims7k[7][3] = {
 	{CharAnim_Left,  CharAnim_LeftAlt,  PlayerAnim_LeftMiss},
 	{CharAnim_Up,    CharAnim_UpAlt,    PlayerAnim_UpMiss},
 	{CharAnim_Right, CharAnim_RightAlt, PlayerAnim_RightMiss},
@@ -309,8 +309,8 @@ u8 note_anims7k[7][3] = {
 	{CharAnim_Right, CharAnim_RightAlt, PlayerAnim_RightMiss},
 };
 
-u16 note_key9k[] = {PAD_LEFT, PAD_DOWN, PAD_UP, PAD_RIGHT, INPUT_MIDDLE, PAD_SQUARE, PAD_CROSS, PAD_TRIANGLE, PAD_CIRCLE};
-u8 note_anims9k[9][3] = {
+const u16 note_key9k[] = {PAD_LEFT, PAD_DOWN, PAD_UP, PAD_RIGHT, INPUT_MIDDLE, PAD_SQUARE, PAD_CROSS, PAD_TRIANGLE, PAD_CIRCLE};
+const u8 note_anims9k[9][3] = {
 	{CharAnim_Left,  CharAnim_LeftAlt,  PlayerAnim_LeftMiss},
 	{CharAnim_Down,  CharAnim_DownAlt,  PlayerAnim_DownMiss},
 	{CharAnim_Up,    CharAnim_UpAlt,    PlayerAnim_UpMiss},

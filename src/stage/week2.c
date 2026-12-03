@@ -43,7 +43,7 @@ void Back_Week2_DrawBG(StageBack *back)
 	#ifdef ENABLE_DEBUG
 	Debug_StageMoveDebug(&window_dst, 4, fx, fy);
 	#endif
-	Stage_DrawTex(&this->tex_back1, &window_src, &window_dst, stage.camera.bzoom, stage.camera.angle);
+	Stage_DrawTex(&this->tex_back1, &window_src, &window_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	
 	//Draw window light
 	RECT windowl_src = {0, 128, 256, 128};
@@ -57,7 +57,7 @@ void Back_Week2_DrawBG(StageBack *back)
 	#ifdef ENABLE_DEBUG
 	Debug_StageMoveDebug(&windowl_dst, 5, fx, fy);
 	#endif
-	Stage_DrawTex(&this->tex_back1, &windowl_src, &windowl_dst, stage.camera.bzoom, stage.camera.angle);
+	Stage_DrawTex(&this->tex_back1, &windowl_src, &windowl_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	
 	//Draw background
 	RECT back_src = {0, 0, 256, 256};
@@ -71,7 +71,7 @@ void Back_Week2_DrawBG(StageBack *back)
 	#ifdef ENABLE_DEBUG
 	Debug_StageMoveDebug(&back_dst, 6, fx, fy);
 	#endif
-	Stage_DrawTex(&this->tex_back0, &back_src, &back_dst, stage.camera.bzoom, stage.camera.angle);
+	Stage_DrawTex(&this->tex_back0, &back_src, &back_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 }
 
 void Back_Week2_Free(StageBack *back)
@@ -96,6 +96,9 @@ StageBack *Back_Week2_New(void)
 	this->back.draw_bg = Back_Week2_DrawBG;
 	this->back.free = Back_Week2_Free;
 	
+	//Use non-pitch black background
+	Gfx_SetClear(42, 52, 91);
+	
 	//Load background textures
 	IO_Data arc_back = IO_Read("\\STAGES\\WEEK2\\BACK.ARC;1");
 	Gfx_LoadTex(&this->tex_back0, Archive_Find(arc_back, "back0.tim"), 0);
@@ -105,3 +108,4 @@ StageBack *Back_Week2_New(void)
 	
 	return (StageBack*)this;
 }
+

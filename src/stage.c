@@ -5,7 +5,7 @@
 */
 
 #include "stage.h"
-
+#include "mechanics.h"
 #include "debug.h"
 #include "mem.h"
 #include "timer.h"
@@ -121,6 +121,7 @@ static u32 Sounds[7];
 #include "character/ticking.h"
 
 #include "stage/trio.h"
+#include "stage/stars.h"
 #endif
 
 #if defined(DISC3_ONLY) || !defined(DISC1_ONLY) && !defined(DISC2_ONLY) && !defined(DISC4_ONLY)
@@ -137,6 +138,7 @@ static u32 Sounds[7];
 #include "character/logan.h"
 
 #include "stage/kitchen.h"
+#include "stage/stars.h"
 #endif
 
 #undef STAGE_DEF_FIRST
@@ -720,7 +722,7 @@ static void Stage_DrawStartScreen(void)
 		FIXED_DEC(94,1)
 	};
 
-	Stage_DrawTex(&stage.tex_strscr, &text_src, &text_dst, stage.camera.bzoom, stage.camera.angle);
+	Stage_DrawTex(&stage.tex_strscr, &text_src, &text_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 
 	fx = stage.camera.x;
 	fy = stage.camera.y;
@@ -732,7 +734,7 @@ static void Stage_DrawStartScreen(void)
 		FIXED_DEC(128,1) + FIXED_DEC(SCREEN_WIDEOADD,1),
 		FIXED_DEC(94,1)
 	};
-	Stage_DrawTex(&stage.tex_strscr, &logo_src, &logo_dst, stage.camera.bzoom, stage.camera.angle);
+	Stage_DrawTex(&stage.tex_strscr, &logo_src, &logo_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 
 	u8 st_col = 255;
 	static const RECT st = {0, 0, 500, 500};
@@ -1236,72 +1238,74 @@ static void Stage_ProcessPlayer(PlayerState *this, Pad *pad, boolean playing)
 	Note *notes_end = Stage_GetNotesEnd();
 
 	//Handle player note presses
-	if (!stage.prefs.botplay) {
-		if (playing)
-		{
-			u8 is_opponent = (this->character != NULL && this->character == stage.opponent) ? stage.keys : 0;
-
-			this->pad_held = pad->held;
-			if (this->character != NULL)
-				this->character->pad_held = pad->held;
-			this->pad_press = pad->press;
-
-			//Advance cur_note past notes that are past their late-safe
-			//window so all per-key checks below start from a later
-			//position and scan fewer already-dead notes each frame.
-			//Notes skipped here are past their timing window and cannot
-			//be hit, so they are counted as misses instead of being
-			//silently dropped (which previously made notes un-missable
-			//once they scrolled past a certain point).
+	if (!typing.istyping) {
+		if (!stage.prefs.botplay) {
+			if (playing)
 			{
-				Note *notes_end = Stage_GetNotesEnd();
-				while (stage.cur_note < notes_end && stage.cur_note->pos != CHART_POS_END)
+				u8 is_opponent = (this->character != NULL && this->character == stage.opponent) ? stage.keys : 0;
+
+				this->pad_held = pad->held;
+				if (this->character != NULL)
+					this->character->pad_held = pad->held;
+				this->pad_press = pad->press;
+
+				//Advance cur_note past notes that are past their late-safe
+				//window so all per-key checks below start from a later
+				//position and scan fewer already-dead notes each frame.
+				//Notes skipped here are past their timing window and cannot
+				//be hit, so they are counted as misses instead of being
+				//silently dropped (which previously made notes un-missable
+				//once they scrolled past a certain point).
 				{
-					fixed_t note_fp = (fixed_t)stage.cur_note->pos << FIXED_SHIFT;
-					if (note_fp + stage.late_safe >= stage.note_scroll)
-						break;
-
-					Note *note = stage.cur_note;
-					if (!(note->type & (NOTE_FLAG_HIT | NOTE_FLAG_MINE |
-										NOTE_FLAG_PHANTOM | NOTE_FLAG_POLICE |
-										NOTE_FLAG_MAGIC)))
+					Note *notes_end = Stage_GetNotesEnd();
+					while (stage.cur_note < notes_end && stage.cur_note->pos != CHART_POS_END)
 					{
-						u8 i = note->is_opponent;
-						boolean bot = stage.prefs.botplay || ((stage.prefs.mode >= StageMode_2P) ? 0 : note->is_opponent);
-						if (!bot &&
-						    (stage.prefs.mode < StageMode_Net1 ||
-						     i == ((stage.prefs.mode == StageMode_Net1) ? 0 : 1)))
-						{
-							PlayerState *this = &stage.player_state[i];
-							this->health -= 475;
-							Stage_CutVocal();
-							Stage_MissNote(this);
-						}
-					}
-					note->type |= NOTE_FLAG_HIT;
+						fixed_t note_fp = (fixed_t)stage.cur_note->pos << FIXED_SHIFT;
+						if (note_fp + stage.late_safe >= stage.note_scroll)
+							break;
 
-					if ((stage.cur_note + 1) < notes_end)
-						stage.cur_note++;
-					else
-						break;
+						Note *note = stage.cur_note;
+						if (!(note->type & (NOTE_FLAG_HIT | NOTE_FLAG_MINE |
+											NOTE_FLAG_PHANTOM | NOTE_FLAG_POLICE |
+											NOTE_FLAG_MAGIC)))
+						{
+							u8 i = note->is_opponent;
+							boolean bot = stage.prefs.botplay || ((stage.prefs.mode >= StageMode_2P) ? 0 : note->is_opponent);
+							if (!bot &&
+								(stage.prefs.mode < StageMode_Net1 ||
+								 i == ((stage.prefs.mode == StageMode_Net1) ? 0 : 1)))
+							{
+								PlayerState *this = &stage.player_state[i];
+								this->health -= 475;
+								Stage_CutVocal();
+								Stage_MissNote(this);
+							}
+						}
+						note->type |= NOTE_FLAG_HIT;
+
+						if ((stage.cur_note + 1) < notes_end)
+							stage.cur_note++;
+						else
+							break;
+					}
+				}
+
+				for (int i = 0; i < stage.keys; i++)
+				{
+					if (this->pad_held & note_key[i])
+						Stage_SustainCheck(this, i + is_opponent);
+
+					if (this->pad_press & note_key[i])
+						Stage_NoteCheck(this, i + is_opponent);
 				}
 			}
-
-			for (int i = 0; i < stage.keys; i++)
+			else
 			{
-				if (this->pad_held & note_key[i])
-					Stage_SustainCheck(this, i + is_opponent);
-
-				if (this->pad_press & note_key[i])
-					Stage_NoteCheck(this, i + is_opponent);
+				this->pad_held = 0;
+				if (this->character != NULL)
+					this->character->pad_held = 0;
+				this->pad_press = 0;
 			}
-		}
-		else
-		{
-			this->pad_held = 0;
-			if (this->character != NULL)
-				this->character->pad_held = 0;
-			this->pad_press = 0;
 		}
 	}
 
@@ -1376,12 +1380,13 @@ static void Stage_ProcessPlayer(PlayerState *this, Pad *pad, boolean playing)
 }
 
 //Stage drawing functions
-void Stage_DrawRect(const RECT_FIXED *dst, fixed_t zoom, u8 cr, u8 cg, u8 cb)
+void Stage_DrawRect(const RECT_FIXED *dst, fixed_t zoom, fixed_t scale, u8 cr, u8 cg, u8 cb)
 {
     fixed_t xz = dst->x;
     fixed_t yz = dst->y;
     fixed_t wz = dst->w;
     fixed_t hz = dst->h;
+	zoom = FIXED_MUL(zoom, scale);
 
     fixed_t l = (SCREEN_WIDTH2  * FIXED_UNIT) + FIXED_MUL(xz, zoom);// + FIXED_DEC(1,2);
     fixed_t t = (SCREEN_HEIGHT2 * FIXED_UNIT) + FIXED_MUL(yz, zoom);// + FIXED_DEC(1,2);
@@ -1402,12 +1407,13 @@ void Stage_DrawRect(const RECT_FIXED *dst, fixed_t zoom, u8 cr, u8 cg, u8 cb)
     Gfx_DrawRect(&sdst, cr, cg, cb);
 }
 
-void Stage_BlendRect(const RECT_FIXED *dst, fixed_t zoom, u8 cr, u8 cg, u8 cb, int mode)
+void Stage_BlendRect(const RECT_FIXED *dst, fixed_t zoom, fixed_t scale, u8 cr, u8 cg, u8 cb, int mode)
 {
     fixed_t xz = dst->x;
     fixed_t yz = dst->y;
     fixed_t wz = dst->w;
     fixed_t hz = dst->h;
+	zoom = FIXED_MUL(zoom, scale);
 
     fixed_t l = (SCREEN_WIDTH2  * FIXED_UNIT) + FIXED_MUL(xz, zoom);// + FIXED_DEC(1,2);
     fixed_t t = (SCREEN_HEIGHT2 * FIXED_UNIT) + FIXED_MUL(yz, zoom);// + FIXED_DEC(1,2);
@@ -1428,12 +1434,13 @@ void Stage_BlendRect(const RECT_FIXED *dst, fixed_t zoom, u8 cr, u8 cg, u8 cb, i
     Gfx_BlendRect(&sdst, cr, cg, cb, mode);
 }
 
-void Stage_DrawTexRotateCol(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, u8 angle, fixed_t hx, fixed_t hy, u8 cr, u8 cg, u8 cb, fixed_t zoom, fixed_t rotation)
+void Stage_DrawTexRotateCol(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, u8 angle, fixed_t hx, fixed_t hy, u8 cr, u8 cg, u8 cb, fixed_t zoom, fixed_t scale, fixed_t rotation)
 {
     fixed_t xz = dst->x;
     fixed_t yz = dst->y;
     fixed_t wz = dst->w;
     fixed_t hz = dst->h;
+	zoom = FIXED_MUL(zoom, scale);
 
 	if (tex == &stage.tex_hud0 || tex == &stage.tex_hud1 )
 	{
@@ -1469,22 +1476,23 @@ void Stage_DrawTexRotateCol(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst
     Gfx_DrawTexRotateCol(tex, src, &sdst, angle + rotationAngle, hx, hy, cr, cg, cb);
 }
 
-void Stage_DrawTexRotate(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, u8 angle, fixed_t hx, fixed_t hy, fixed_t zoom, fixed_t rotation)
+void Stage_DrawTexRotate(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, u8 angle, fixed_t hx, fixed_t hy, fixed_t zoom, fixed_t scale, fixed_t rotation)
 {
-    Stage_DrawTexRotateCol(tex, src, dst, angle, hx, hy, 128, 128, 128, zoom, rotation);
+    Stage_DrawTexRotateCol(tex, src, dst, angle, hx, hy, 128, 128, 128, zoom, scale, rotation);
 }
 
-void Stage_DrawTexCol(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t rotation, u8 cr, u8 cg, u8 cb)
+void Stage_DrawTexCol(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t scale, fixed_t rotation, u8 cr, u8 cg, u8 cb)
 {
-	Stage_DrawTexColOpacity(tex, src, dst, zoom, rotation, cr, cg, cb, 255);
+	Stage_DrawTexColOpacity(tex, src, dst, zoom, scale, rotation, cr, cg, cb, 255);
 }
 
-void Stage_DrawTexColOpacity(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t rotation, u8 cr, u8 cg, u8 cb, u8 opacity)
+void Stage_DrawTexColOpacity(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t scale, fixed_t rotation, u8 cr, u8 cg, u8 cb, u8 opacity)
 {
     fixed_t xz = dst->x;
     fixed_t yz = dst->y;
     fixed_t wz = dst->w;
     fixed_t hz = dst->h;
+	zoom = FIXED_MUL(zoom, scale);
 
 	if (tex == &stage.tex_hud0 || tex == &stage.tex_hud1 || tex == &stage.tex_hude)
 	{
@@ -1531,7 +1539,7 @@ void Stage_DrawTexColOpacity(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *ds
 		u16 scaled_opacity = ((u16)opacity * intensity) / 128;
 		if (scaled_opacity > 255)
 			scaled_opacity = 255;
-		Stage_BlendTexV2(tex, src, dst, zoom, 1, (u8)scaled_opacity);
+		Stage_BlendTexV2(tex, src, dst, zoom, FIXED_DEC(100,100), 1, (u8)scaled_opacity);
 	}
 	else if (rotationAngle == 0)
 	{
@@ -1549,12 +1557,13 @@ void Stage_SetDrawClipped(boolean enabled)
 	stage_draw_clipped = enabled && (stage.stage_id == StageId_Max);
 }
 
-void Stage_DrawTexCol_FlipX(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t rotation, u8 cr, u8 cg, u8 cb)
+void Stage_DrawTexCol_FlipX(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t scale, fixed_t rotation, u8 cr, u8 cg, u8 cb)
 {
     fixed_t xz = dst->x;
     fixed_t yz = dst->y;
     fixed_t wz = dst->w;
     fixed_t hz = dst->h;
+	zoom = FIXED_MUL(zoom, scale);
 
 	if (tex == &stage.tex_hud0 || tex == &stage.tex_hud1 || tex == &stage.tex_hude)
 	{
@@ -1648,12 +1657,13 @@ void Stage_DrawTexCol_FlipY(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst
 		Gfx_DrawTexRotateColFlipped(tex, src, &sdst, rotationAngle, 0, 1, cr, cg, cb);
 }
 
-void Stage_BlendTexCol_FlipY(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t rotation, u8 r, u8 g, u8 b, u8 mode)
+void Stage_BlendTexCol_FlipY(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t scale, fixed_t rotation, u8 r, u8 g, u8 b, u8 mode)
 {
     fixed_t xz = dst->x;
     fixed_t yz = dst->y;
     fixed_t wz = dst->w;
     fixed_t hz = dst->h;
+	zoom = FIXED_MUL(zoom, scale);
 
 	if (tex == &stage.tex_hud0 || tex == &stage.tex_hud1 || tex == &stage.tex_hude)
 	{
@@ -1702,19 +1712,19 @@ void Stage_BlendTexCol_FlipY(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *ds
     }
 }
 
-void Stage_DrawTex(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t rotation)
+void Stage_DrawTex(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t scale, fixed_t rotation)
 {
-    Stage_DrawTexOpacity(tex, src, dst, zoom, rotation, 255);
+    Stage_DrawTexOpacity(tex, src, dst, zoom, scale, rotation, 255);
 }
 
-void Stage_DrawTexOpacity(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t rotation, u8 opacity)
+void Stage_DrawTexOpacity(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t scale, fixed_t rotation, u8 opacity)
 {
-    Stage_DrawTexColOpacity(tex, src, dst, zoom, rotation, 0x80, 0x80, 0x80, opacity);
+    Stage_DrawTexColOpacity(tex, src, dst, zoom, scale, rotation, 0x80, 0x80, 0x80, opacity);
 }
 
-void Stage_DrawTex_FlipX(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t rotation)
+void Stage_DrawTex_FlipX(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t scale, fixed_t rotation)
 {
-    Stage_DrawTexCol_FlipX(tex, src, dst, zoom, rotation, 0x80, 0x80, 0x80);
+    Stage_DrawTexCol_FlipX(tex, src, dst, zoom, scale, rotation, 0x80, 0x80, 0x80);
 }
 
 void Stage_DrawTex_FlipY(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t rotation)
@@ -1722,8 +1732,9 @@ void Stage_DrawTex_FlipY(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, f
     Stage_DrawTexCol_FlipY(tex, src, dst, zoom, rotation, 0x80, 0x80, 0x80);
 }
 
-void Stage_DrawTexArbCol(Gfx_Tex *tex, const RECT *src, const POINT_FIXED *p0, const POINT_FIXED *p1, const POINT_FIXED *p2, const POINT_FIXED *p3, u8 r, u8 g, u8 b, fixed_t zoom, fixed_t rotation)
+void Stage_DrawTexArbCol(Gfx_Tex *tex, const RECT *src, const POINT_FIXED *p0, const POINT_FIXED *p1, const POINT_FIXED *p2, const POINT_FIXED *p3, u8 r, u8 g, u8 b, fixed_t zoom, fixed_t scale, fixed_t rotation)
 {
+	zoom = FIXED_MUL(zoom, scale);
 	if (tex == &stage.tex_hud0 || tex == &stage.tex_hud1 || tex == &stage.tex_hude)
 	{
 		#ifdef STAGE_NOHUD
@@ -1756,13 +1767,14 @@ void Stage_DrawTexArbCol(Gfx_Tex *tex, const RECT *src, const POINT_FIXED *p0, c
     Gfx_DrawTexArbCol(tex, src, &s0, &s1, &s2, &s3, r, g, b);
 }
 
-void Stage_DrawTexArb(Gfx_Tex *tex, const RECT *src, const POINT_FIXED *p0, const POINT_FIXED *p1, const POINT_FIXED *p2, const POINT_FIXED *p3, fixed_t zoom, fixed_t rotation)
+void Stage_DrawTexArb(Gfx_Tex *tex, const RECT *src, const POINT_FIXED *p0, const POINT_FIXED *p1, const POINT_FIXED *p2, const POINT_FIXED *p3, fixed_t zoom, fixed_t scale, fixed_t rotation)
 {
-    Stage_DrawTexArbCol(tex, src, p0, p1, p2, p3, 0x80, 0x80, 0x80, zoom, rotation);
+    Stage_DrawTexArbCol(tex, src, p0, p1, p2, p3, 0x80, 0x80, 0x80, zoom, scale, rotation);
 }
 
-void Stage_BlendTexArbCol(Gfx_Tex *tex, const RECT *src, const POINT_FIXED *p0, const POINT_FIXED *p1, const POINT_FIXED *p2, const POINT_FIXED *p3, fixed_t zoom, fixed_t rotation, u8 r, u8 g, u8 b, u8 mode)
+void Stage_BlendTexArbCol(Gfx_Tex *tex, const RECT *src, const POINT_FIXED *p0, const POINT_FIXED *p1, const POINT_FIXED *p2, const POINT_FIXED *p3, fixed_t zoom, fixed_t scale, fixed_t rotation, u8 r, u8 g, u8 b, u8 mode)
 {
+	zoom = FIXED_MUL(zoom, scale);
 	if (tex == &stage.tex_hud0 || tex == &stage.tex_hud1 || tex == &stage.tex_hude)
 	{
 		#ifdef STAGE_NOHUD
@@ -1795,17 +1807,18 @@ void Stage_BlendTexArbCol(Gfx_Tex *tex, const RECT *src, const POINT_FIXED *p0, 
     Gfx_BlendTexArbCol(tex, src, &s0, &s1, &s2, &s3, r, g, b, mode);
 }
 
-void Stage_BlendTexArb(Gfx_Tex *tex, const RECT *src, const POINT_FIXED *p0, const POINT_FIXED *p1, const POINT_FIXED *p2, const POINT_FIXED *p3, fixed_t zoom, fixed_t rotation, u8 mode)
+void Stage_BlendTexArb(Gfx_Tex *tex, const RECT *src, const POINT_FIXED *p0, const POINT_FIXED *p1, const POINT_FIXED *p2, const POINT_FIXED *p3, fixed_t zoom, fixed_t scale, fixed_t rotation, u8 mode)
 {
-    Stage_BlendTexArbCol(tex, src, p0, p1, p2, p3, zoom, rotation, 0x80, 0x80, 0x80, mode);
+    Stage_BlendTexArbCol(tex, src, p0, p1, p2, p3, zoom, scale, rotation, 0x80, 0x80, 0x80, mode);
 }
 
-void Stage_BlendTex(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t rotation, u8 mode)
+void Stage_BlendTex(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t scale, fixed_t rotation, u8 mode)
 {
 	fixed_t xz = dst->x;
 	fixed_t yz = dst->y;
 	fixed_t wz = dst->w;
 	fixed_t hz = dst->h;
+	zoom = FIXED_MUL(zoom, scale);
 
 	if (tex == &stage.tex_hud0 || tex == &stage.tex_hud1 || tex == &stage.tex_hude)
 	{
@@ -1845,12 +1858,13 @@ void Stage_BlendTex(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_
 		Gfx_BlendTexRotate(tex, src, &sdst, rotationAngle, 0, 0, mode);
 }
 
-void Stage_BlendTexV2(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, u8 mode, u8 opacity)
+void Stage_BlendTexV2(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t scale, u8 mode, u8 opacity)
 {
 	fixed_t xz = dst->x;
 	fixed_t yz = dst->y;
 	fixed_t wz = dst->w;
 	fixed_t hz = dst->h;
+	zoom = FIXED_MUL(zoom, scale);
 
 	//Don't draw if HUD and is disabled
 	if (tex == &stage.tex_hud0 || tex == &stage.tex_hud1 || tex == &stage.tex_hude)
@@ -1883,7 +1897,7 @@ void Stage_BlendTexV2(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixe
 }
 
 void Stage_BlendTexColOpacity(Gfx_Tex *tex, const RECT *src,
-	const RECT_FIXED *dst, fixed_t zoom, fixed_t rotation,
+	const RECT_FIXED *dst, fixed_t zoom, fixed_t scale, fixed_t rotation,
 	u8 r, u8 g, u8 b, u8 mode, u8 opacity)
 {
 	u8 rr, gg, bb;
@@ -1896,15 +1910,16 @@ void Stage_BlendTexColOpacity(Gfx_Tex *tex, const RECT *src,
 	rr = ((u16)r * opacity) / 255;
 	gg = ((u16)g * opacity) / 255;
 	bb = ((u16)b * opacity) / 255;
-	Stage_BlendTexCol(tex, src, dst, zoom, rotation, rr, gg, bb, mode);
+	Stage_BlendTexCol(tex, src, dst, zoom, scale, rotation, rr, gg, bb, mode);
 }
 
-void Stage_BlendTexCol(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t rotation, u8 r, u8 g, u8 b, u8 mode)
+void Stage_BlendTexCol(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t scale, fixed_t rotation, u8 r, u8 g, u8 b, u8 mode)
 {
 	fixed_t xz = dst->x;
 	fixed_t yz = dst->y;
 	fixed_t wz = dst->w;
 	fixed_t hz = dst->h;
+	zoom = FIXED_MUL(zoom, scale);
 
 	if (tex == &stage.tex_hud0 || tex == &stage.tex_hud1 || tex == &stage.tex_hude)
 	{
@@ -1997,9 +2012,9 @@ static void Stage_DrawHealth(s16 health, Character *character, s8 ox)
     dst.x += stage.noteshakex;
     dst.y += stage.noteshakey;
     if (stage.bluemode)
-        Stage_DrawTexCol(&stage.tex_hud1, &src, &dst, FIXED_MUL(stage.bump, stage.sbump), stage.camera.hudangle, 0, 0, 255);
+        Stage_DrawTexCol(&stage.tex_hud1, &src, &dst, FIXED_MUL(stage.bump, stage.sbump), FIXED_DEC(100,100), stage.camera.hudangle, 0, 0, 255);
     else
-        Stage_DrawTex(&stage.tex_hud1, &src, &dst, FIXED_MUL(stage.bump, stage.sbump), stage.camera.hudangle);
+        Stage_DrawTex(&stage.tex_hud1, &src, &dst, FIXED_MUL(stage.bump, stage.sbump), FIXED_DEC(100,100), stage.camera.hudangle);
 }
 
 static void Stage_DrawHealthBounce(s16 health, Character *character, s8 ox)
@@ -2062,9 +2077,9 @@ static void Stage_DrawHealthBounce(s16 health, Character *character, s8 ox)
     u8 psx_icon_angle = (u8)((icon_angle >> FIXED_SHIFT) * 256 / 360);
 
     if (stage.bluemode)
-        Stage_DrawTexAll(&stage.tex_hud1, &src, &dst, FIXED_MUL(stage.bump, stage.sbump), stage.camera.hudangle, psx_icon_angle, 0, 0, 255, 255, false, false, false, 0, 0);
+        Stage_DrawTexAll(&stage.tex_hud1, &src, &dst, FIXED_MUL(stage.bump, stage.sbump), FIXED_DEC(100,100), stage.camera.hudangle, psx_icon_angle, 0, 0, 255, 255, false, false, false, 0, 0);
     else
-        Stage_DrawTexAll(&stage.tex_hud1, &src, &dst, FIXED_MUL(stage.bump, stage.sbump), stage.camera.hudangle, psx_icon_angle, 0x80, 0x80, 0x80, 255, false, false, false, 0, 0);
+        Stage_DrawTexAll(&stage.tex_hud1, &src, &dst, FIXED_MUL(stage.bump, stage.sbump), FIXED_DEC(100,100), stage.camera.hudangle, psx_icon_angle, 0x80, 0x80, 0x80, 255, false, false, false, 0, 0);
 }
 
 static void Stage_DrawOrangeHealth(s16 health, Character *character, s8 ox)
@@ -2112,7 +2127,7 @@ static void Stage_DrawOrangeHealth(s16 health, Character *character, s8 ox)
     dst.y += stage.noteshakey;
 
     // Draw health icon
-    Stage_DrawTex(&stage.tex_hud1, &src, &dst, FIXED_MUL(stage.bump, stage.sbump), stage.camera.hudangle);
+    Stage_DrawTex(&stage.tex_hud1, &src, &dst, FIXED_MUL(stage.bump, stage.sbump), FIXED_DEC(100,100), stage.camera.hudangle);
 }
 
 static void Stage_DrawHealthBar(s16 x, s32 color)
@@ -2139,7 +2154,7 @@ static void Stage_DrawHealthBar(s16 x, s32 color)
 
 	dst.x += stage.noteshakex;
 	dst.y += stage.noteshakey;
-	Stage_DrawTexCol(&stage.tex_hud0, &src, &dst, stage.bump, stage.camera.hudangle, red >> 1, blue >> 1, green >> 1);
+	Stage_DrawTexCol(&stage.tex_hud0, &src, &dst, stage.bump, FIXED_DEC(100,100), stage.camera.hudangle, red >> 1, blue >> 1, green >> 1);
 }
 
 static void Stage_DrawStrum(u8 i, RECT *note_src, RECT_FIXED *note_dst)
@@ -2216,9 +2231,9 @@ static void Stage_DrawNote(const RECT *src, RECT_FIXED *dst, boolean hud, Gfx_Te
     }
 
 	if (hud)
-		Stage_DrawTex(texture, src, &sdst, zoom, stage.camera.hudangle);
+		Stage_DrawTex(texture, src, &sdst, zoom, FIXED_DEC(100,100), stage.camera.hudangle);
 	else
-		Stage_BlendTex(texture, src, &sdst, zoom, stage.camera.hudangle, 0);
+		Stage_BlendTex(texture, src, &sdst, zoom, FIXED_DEC(100,100), stage.camera.hudangle, 0);
 }
 
 static void Stage_DrawPhantomNote(const RECT *src, RECT_FIXED *dst, boolean hud, Gfx_Tex *texture)
@@ -2252,9 +2267,9 @@ static void Stage_DrawPhantomNote(const RECT *src, RECT_FIXED *dst, boolean hud,
     }
 
 	if (hud)
-		Stage_BlendTex(texture, src, &sdst, zoom, stage.camera.hudangle, 0);
+		Stage_BlendTex(texture, src, &sdst, zoom, FIXED_DEC(100,100), stage.camera.hudangle, 0);
 	else
-		Stage_BlendTex(texture, src, &sdst, zoom, stage.camera.hudangle, 0);
+		Stage_BlendTex(texture, src, &sdst, zoom, FIXED_DEC(100,100), stage.camera.hudangle, 0);
 }
 
 //funkinmodchartpak: clamp the drawn note size to [8px, 64px] so a modstack
@@ -2389,11 +2404,9 @@ static void Stage_DrawModchartSprite(u8 lane, const RECT *src, RECT_FIXED *dst,
 		sdst.y += bg_note_offset_y[cur_note_draw_player] - stage.camera.y;
 	}
 	if (alpha == 255)
-		Stage_DrawTexAll(texture, src, &sdst, zoom, stage.camera.hudangle,
-			psx_ang, 0x80, 0x80, 0x80, 255, false, false, false, skewX, skewY);
+		Stage_DrawTexAll(texture, src, &sdst, zoom, FIXED_DEC(100,100), stage.camera.hudangle, psx_ang, 0x80, 0x80, 0x80, 255, false, false, false, skewX, skewY);
 	else
-		Stage_DrawBlendTexAll(texture, src, &sdst, zoom, stage.camera.hudangle,
-			psx_ang, 0x80, 0x80, 0x80, alpha, false, false, false, 0, skewX, skewY);
+		Stage_DrawBlendTexAll(texture, src, &sdst, zoom, FIXED_DEC(100,100), stage.camera.hudangle, psx_ang, 0x80, 0x80, 0x80, alpha, false, false, false, 0, skewX, skewY);
 }
 
 static void Stage_DrawPhantomModchartSprite(u8 lane, const RECT *src, RECT_FIXED *dst,
@@ -2441,8 +2454,7 @@ static void Stage_DrawPhantomModchartSprite(u8 lane, const RECT *src, RECT_FIXED
 	/* Phantom notes retain their half-opacity identity while also honoring
 	 * stealth, sudden, and hidden from the baked visual parameters. */
 	alpha >>= 1;
-	Stage_DrawBlendTexAll(texture, src, &sdst, zoom, stage.camera.hudangle,
-		psx_ang, 0x80, 0x80, 0x80, alpha, false, false, false, 0, skewX, skewY);
+	Stage_DrawBlendTexAll(texture, src, &sdst, zoom, FIXED_DEC(100,100), stage.camera.hudangle, psx_ang, 0x80, 0x80, 0x80, alpha, false, false, false, 0, skewX, skewY);
 }
 
 static fixed_t Stage_ModDepth(fixed_t travel)
@@ -2640,9 +2652,9 @@ void Stage_DrawSplash(const RECT *src, RECT_FIXED *dst, boolean hud)
     }
 
 	if (hud)
-		Stage_DrawTex(texture, src, &sdst, zoom, stage.camera.hudangle);
+		Stage_DrawTex(texture, src, &sdst, zoom, FIXED_DEC(100,100), stage.camera.hudangle);
 	else
-		Stage_BlendTex(texture, src, &sdst, zoom, stage.camera.hudangle, 0);
+		Stage_BlendTex(texture, src, &sdst, zoom, FIXED_DEC(100,100), stage.camera.hudangle, 0);
 }
 
 static void Stage_DrawHUDNotes(boolean back)
@@ -2846,6 +2858,12 @@ static void Stage_DrawNotes(boolean back)
 		fixed_t time = time_base + FIXED_MUL(pos_scale, (fixed_t)(note->pos - scroll.start_step));
 		//funkinmodchartpak: per-side scroll-speed (xmod/boost/brake)
 		time = Stage_ModScrollTime(time, i);
+		//Per-side scroll speed multiplier (player / opponent)
+		fixed_t scroll_spd = stage.speed;
+		if (note->is_opponent)
+			scroll_spd = FIXED_MUL(scroll_spd, stage.opponent_scroll_speed_mult);
+		else
+			scroll_spd = FIXED_MUL(scroll_spd, stage.player_scroll_speed_mult);
 		fixed_t y;
 		fixed_t size;
 		fixed_t offset;
@@ -2858,7 +2876,7 @@ static void Stage_DrawNotes(boolean back)
 		}
 		else if (back)
 		{
-			y = note_vy + FIXED_MUL(stage.speed, time * 150);
+			y = note_vy + FIXED_MUL(scroll_spd, time * 150);
 			size = scroll.size;
 			offset = 0;
 		}
@@ -3010,7 +3028,7 @@ static void Stage_DrawNotes(boolean back)
 						if (!back)
 							prev_y = FIXED_MUL(FIXED_DEC(5,3), prev_time * 150) - size;
 						else
-							prev_y = note_vy + FIXED_MUL(stage.speed, prev_time * 150) - size;
+							prev_y = note_vy + FIXED_MUL(scroll_spd, prev_time * 150) - size;
 
 						connector_y = Stage_ModProjectedHeadBottom(prev_y + offset,
 							FIXED_DEC(stage.note.size, 1), prev_time);
@@ -3084,7 +3102,7 @@ static void Stage_DrawNotes(boolean back)
 					}
 					else if (back)
 					{
-						next_y = note_vy + FIXED_MUL(stage.speed, next_time * 150) - size;
+						next_y = note_vy + FIXED_MUL(scroll_spd, next_time * 150) - size;
 					}
 
 					fixed_t next_size = next_y - y;
@@ -3721,10 +3739,10 @@ static void Stage_TimerTick(void)
 		square_dst.y += stage.noteshakey;
 
 		square_dst.w = square_fill.w << FIXED_SHIFT;
-		Stage_DrawTex(&stage.tex_hud0, &square_fill, &square_dst, stage.bump, stage.camera.hudangle);
+		Stage_DrawTex(&stage.tex_hud0, &square_fill, &square_dst, stage.bump, FIXED_DEC(100,100), stage.camera.hudangle);
 
 		square_dst.w = square_black.w << FIXED_SHIFT;
-		Stage_DrawTexCol(&stage.tex_hud0, &square_black, &square_dst, stage.bump, stage.camera.hudangle,  0,  0,  0);
+		Stage_DrawTexCol(&stage.tex_hud0, &square_black, &square_dst, stage.bump, FIXED_DEC(100,100), stage.camera.hudangle, 0, 0, 0);
 	}
 }
 
@@ -3770,10 +3788,10 @@ static void Stage_OrangeTimerTick(void)
 		square_dst.y += stage.noteshakey;
 
 		square_dst.w = square_fill.w << FIXED_SHIFT;
-		Stage_DrawTexCol(&stage.tex_hud0, &square_fill, &square_dst, stage.bump, stage.camera.hudangle, 255 >> 1, 128 >> 1, 0 >> 1);
+		Stage_DrawTexCol(&stage.tex_hud0, &square_fill, &square_dst, stage.bump, FIXED_DEC(100,100), stage.camera.hudangle, 255 >> 1, 128 >> 1, 0 >> 1);
 
 		square_dst.w = square_black.w << FIXED_SHIFT;
-		Stage_DrawTexCol(&stage.tex_hud0, &square_black, &square_dst, stage.bump, stage.camera.hudangle,  0,  0,  0);
+		Stage_DrawTexCol(&stage.tex_hud0, &square_black, &square_dst, stage.bump, FIXED_DEC(100,100), stage.camera.hudangle, 0, 0, 0);
 	}
 }
 
@@ -3837,7 +3855,7 @@ static void Stage_CountDown(void)
 		FIXED_DEC(50 * 2,1)};
 
 	if (stage.song_step > -15)
-	Stage_DrawTex(&stage.tex_hude, &sequence_src, &sequence_dst, stage.bump, stage.camera.hudangle);
+	Stage_DrawTex(&stage.tex_hude, &sequence_src, &sequence_dst, stage.bump, FIXED_DEC(100,100), stage.camera.hudangle);
 }
 
 //Stage loads
@@ -4225,6 +4243,12 @@ static void Stage_LoadChart(void)
 
  	// Use speed from chart header
  	stage.speed = stage.ogspeed = speed_fixed;
+	stage.player_scroll_speed_mult = stage.stage_def->player_scroll_speed_mult != 0
+		? stage.stage_def->player_scroll_speed_mult
+		: FIXED_DEC(1,1);
+	stage.opponent_scroll_speed_mult = stage.stage_def->opponent_scroll_speed_mult != 0
+		? stage.stage_def->opponent_scroll_speed_mult
+		: FIXED_DEC(1,1);
 
  	 stage.step_crochet = 0;
  	 stage.time_base = 0;
@@ -4996,6 +5020,10 @@ void Stage_Load(StageId id, StageDiff difficulty, boolean story)
 		Gfx_LoadTex(&stage.tex_hude, IO_Read("\\STAGE\\HUDE.TIM;1"), GFX_LOADTEX_FREE);
 	}
 
+
+	if (stage.stage_id == StageId_4_5)
+		Gfx_LoadTex(&stage.tex_unown, IO_Read("\\STAGE\\UNOWN.TIM;1"), GFX_LOADTEX_FREE);
+	Mechanics_Reset();
 
 	//Load stage background
 	Stage_LoadStage();
@@ -6385,6 +6413,65 @@ void Stage_Tick(void)
 			Events_Start();
 			Events_StartEvents();
 
+			if (stage.song_step >= 0 && stage.stage_id == StageId_4_5)
+			{
+				// Hardcoded PSX Unown typing triggers (Easy / Hard)
+				// Pattern: generatesymbols=1 at event step, 0 otherwise;
+				// istyping=1 at event step + 1
+				static const s16 typing_steps_easy[] = { 256, 512, 640, 912, 1408 };
+				static const s16 typing_steps_hard[] = { 1664, 1921, 2052, 2160, 2441 };
+				int i;
+				boolean is_easy_step = false;
+				boolean is_hard_step = false;
+
+				for (i = 0; i < 5; i++)
+				{
+					if (stage.song_step == typing_steps_easy[i])
+						is_easy_step = true;
+					if (stage.song_step == typing_steps_hard[i])
+						is_hard_step = true;
+				}
+
+				if (is_easy_step)
+				{
+					typing.difficulty = 0;
+					typing.typingselect = 0;
+					typing.typingtimer = 0;
+					typing.timelimit = 16 * 60; // 16 seconds
+					typing.generatesymbols = 1;
+				}
+				else if (is_hard_step)
+				{
+					typing.difficulty = 1;
+					typing.typingselect = 0;
+					typing.typingtimer = 0;
+					typing.timelimit = 16 * 60; // 16 seconds
+					typing.generatesymbols = 1;
+				}
+				else
+				{
+					typing.generatesymbols = 0;
+				}
+
+				for (i = 0; i < 5; i++)
+				{
+					if (stage.song_step == typing_steps_easy[i] + 1)
+					{
+						typing.istyping = 1;
+						break;
+					}
+					if (stage.song_step == typing_steps_hard[i] + 1)
+					{
+						typing.istyping = 1;
+						break;
+					}
+				}
+
+				// PSX Unown typing: run every frame during gameplay so
+				// symbol generation, drawing, input and timeout all work.
+				Mechanic_Type();
+			}
+
 			//Play CountDown
 			if (stage.song_step < 0)
 			{
@@ -6451,6 +6538,15 @@ void Stage_Tick(void)
 					stage.intro = true;
 				break;
 				case StageId_4_9:
+					stage.intro = true;
+				break;
+				case StageId_4_10:
+					stage.intro = true;
+				break;
+				case StageId_5_1:
+					stage.intro = true;
+				break;
+				case StageId_5_2:
 					stage.intro = true;
 				break;
 				case StageId_6_1:
@@ -6602,7 +6698,7 @@ void Stage_Tick(void)
 				skill_issue_dst.x += stage.noteshakex;
 
 				if (!stage.prefs.debug)
-					Stage_DrawTex(&stage.tex_hud0, &skill_issue_src, &skill_issue_dst, stage.bump, stage.camera.hudangle);
+					Stage_DrawTex(&stage.tex_hud0, &skill_issue_src, &skill_issue_dst, stage.bump, FIXED_DEC(100,100), stage.camera.hudangle);
 			}
 
 			/* Movie playback still advances the chart, so input and opponent
@@ -6769,9 +6865,9 @@ void Stage_Tick(void)
 						health_dst.x += stage.noteshakex;
 						health_dst.y += stage.noteshakey;
 						health_dst.w = health_fill.w << FIXED_SHIFT;
-						Stage_DrawTex(&stage.tex_hud1, &health_fill, &health_dst, stage.bump, stage.camera.hudangle);
+						Stage_DrawTex(&stage.tex_hud1, &health_fill, &health_dst, stage.bump, FIXED_DEC(100,100), stage.camera.hudangle);
 						health_dst.w = health_back.w << FIXED_SHIFT;
-						Stage_DrawTex(&stage.tex_hud1, &health_back, &health_dst, stage.bump, stage.camera.hudangle);
+						Stage_DrawTex(&stage.tex_hud1, &health_back, &health_dst, stage.bump, FIXED_DEC(100,100), stage.camera.hudangle);
 					}
 					else if (stage.stage_id >= StageId_6_3 && stage.stage_id <= StageId_Max)
 					{

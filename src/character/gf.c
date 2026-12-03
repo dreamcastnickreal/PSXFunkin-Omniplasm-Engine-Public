@@ -13,12 +13,23 @@
 
 #include "speaker.h"
 
+#if defined(DISC1_ONLY)
+#include "../stage/week3.h"
+#endif
+
 //GF character structure
 enum
 {
 	GF_ArcMain_GF0,
 	GF_ArcMain_GF1,
 	GF_ArcMain_GF2,
+	GF_ArcMain_GF3,
+	GF_ArcMain_GF4,
+	GF_ArcMain_GF5,
+	GF_ArcMain_GF6,
+	GF_ArcMain_GF7,
+	GF_ArcMain_GF8,
+	GF_ArcMain_GF9,
 	
 	GF_ArcScene_0, //tut0
 	GF_ArcScene_1, //tut1
@@ -40,7 +51,10 @@ typedef struct
 	
 	//Speaker
 	Speaker speaker;
-	
+
+	//Week 3 train reaction
+	boolean prev_train_moving;
+
 } Char_GF;
 
 static const u16 char_gf_icons[2][4] = {
@@ -70,34 +84,60 @@ static const CharFrame char_gf_frame[] = {
 	{GF_ArcMain_GF2, {  0, 101,  74, 102}, { 35,  72}}, //15 cry 4
 	{GF_ArcMain_GF2, { 75, 102,  73, 102}, { 34,  72}}, //16 cry 5
 	
-	{GF_ArcScene_0, {  0,   0,  75, 102}, { 39,  71}}, //17 left 1
-	{GF_ArcScene_0, { 76,   0,  77, 103}, { 41,  72}}, //18 left 2
+	{GF_ArcMain_GF3,{0,0,122,103},{86,72}}, //17 hair blow start 0
+	{GF_ArcMain_GF3,{122,0,122,103},{86,72}}, //18 hair blow start 1
+	{GF_ArcMain_GF3,{0,103,133,101},{97,70}}, //19 hair blow start 2
+	{GF_ArcMain_GF3,{133,103,120,100},{84,70}}, //20 hair blow start 3
+	{GF_ArcMain_GF4,{0,0,122,102},{86,72}}, //21 hair blow start 4
+	{GF_ArcMain_GF4,{122,0,122,102},{86,72}}, //22 hair blow start 5
+	{GF_ArcMain_GF4,{0,102,132,102},{95,72}}, //23 hair blow start 6
+	{GF_ArcMain_GF4,{132,102,122,105},{81,75}}, //24 hair blow start 7
+	{GF_ArcMain_GF5,{0,0,134,103},{93,73}}, //25 hair blow start 8
+	{GF_ArcMain_GF5,{134,0,120,102},{79,72}}, //26 hair blow start 9
+	{GF_ArcMain_GF5,{0,103,123,105},{81,75}}, //27 hair blow start 10
+	{GF_ArcMain_GF6,{0,0,134,103},{92,73}}, //28 hair blow start 11
+	{GF_ArcMain_GF6,{0,103,123,105},{81,75}}, //29 hair blow start 12
+	{GF_ArcMain_GF7,{0,0,134,103},{92,73}}, //30 hair blow start 13
 	
-	{GF_ArcScene_0, {154,   0,  79, 102}, { 37,  71}}, //19 down 1
-	{GF_ArcScene_0, {  0, 103,  78, 104}, { 37,  72}}, //20 down 2
+	{GF_ArcMain_GF7,{134,0,109,102},{75,73}}, //31 hair blow end 0
+	{GF_ArcMain_GF7,{0,103,110,102},{76,73}}, //32 hair blow end 1
+	{GF_ArcMain_GF7,{110,103,104,98},{70,69}}, //33 hair blow end 2
+	{GF_ArcMain_GF8,{0,0,104,98},{70,69}}, //34 hair blow end 3
+	{GF_ArcMain_GF8,{104,0,99,95},{65,66}}, //35 hair blow end 4
+	{GF_ArcMain_GF8,{0,98,99,95},{65,66}}, //36 hair blow end 5
+	{GF_ArcMain_GF8,{99,98,88,100},{52,71}}, //37 hair blow end 6
+	{GF_ArcMain_GF9,{0,0,77,105},{38,76}}, //38 hair blow end 7
+	{GF_ArcMain_GF9,{77,0,81,105},{41,76}}, //39 hair blow end 8
+	{GF_ArcMain_GF9,{158,0,80,105},{41,76}}, //40 hair blow end 9
 	
-	{GF_ArcScene_0, { 79, 104,  79, 108}, { 39,  78}}, //21 up 1
-	{GF_ArcScene_0, {159, 104,  79, 109}, { 39,  78}}, //22 up 2
+	{GF_ArcScene_0, {  0,   0,  75, 102}, { 39,  71}}, //41 left 1
+	{GF_ArcScene_0, { 76,   0,  77, 103}, { 41,  72}}, //42 left 2
 	
-	{GF_ArcScene_1, {  0,   0,  81, 102}, { 41,  71}}, //23 right 1
-	{GF_ArcScene_1, { 81,   0,  76, 103}, { 36,  72}}, //24 right 2
+	{GF_ArcScene_0, {154,   0,  79, 102}, { 37,  71}}, //43 down 1
+	{GF_ArcScene_0, {  0, 103,  78, 104}, { 37,  72}}, //44 down 2
 	
-	{GF_ArcScene_1, {158,   0,  75, 108}, { 36,  78}}, //25 cheer 1
-	{GF_ArcScene_1, {  0, 103,  77, 107}, { 37,  77}}, //26 cheer 2
+	{GF_ArcScene_0, { 79, 104,  79, 108}, { 39,  78}}, //45 up 1
+	{GF_ArcScene_0, {159, 104,  79, 109}, { 39,  78}}, //46 up 2
+	
+	{GF_ArcScene_1, {  0,   0,  81, 102}, { 41,  71}}, //47 right 1
+	{GF_ArcScene_1, { 81,   0,  76, 103}, { 36,  72}}, //48 right 2
+	
+	{GF_ArcScene_1, {158,   0,  75, 108}, { 36,  78}}, //49 cheer 1
+	{GF_ArcScene_1, {  0, 103,  77, 107}, { 37,  77}}, //50 cheer 2
 };
 
 static const Animation char_gf_anim[CharAnim_Max] = {
 	{0, (const u8[]){ASCR_CHGANI, CharAnim_LeftAlt}},                        //CharAnim_Idle
-	{2, (const u8[]){17, 18, ASCR_BACK, 1}},                                 //CharAnim_Left
+	{2, (const u8[]){41, 42, ASCR_BACK, 1}},                                 //CharAnim_Left
 	{1, (const u8[]){ 0,  0,  1,  1,  2,  2,  3,  4,  4,  5, ASCR_BACK, 1}}, //CharAnim_LeftAlt
-	{2, (const u8[]){19, 20, ASCR_BACK, 1}},                                 //CharAnim_Down
+	{2, (const u8[]){43, 44, ASCR_BACK, 1}},                                 //CharAnim_Down
 	{1, (const u8[]){12, 13, 14, 15, 16, ASCR_REPEAT}},                      //CharAnim_DownAlt
-	{2, (const u8[]){21, 22, ASCR_BACK, 1}},                                 //CharAnim_Up
-	{2, (const u8[]){25, 26, ASCR_BACK, 1}},                                 //CharAnim_UpAlt
-	{2, (const u8[]){23, 24, ASCR_BACK, 1}},                                 //CharAnim_Right
+	{2, (const u8[]){45, 46, ASCR_BACK, 1}},                                 //CharAnim_Up
+	{2, (const u8[]){49, 50, ASCR_BACK, 1}},                                 //CharAnim_UpAlt
+	{2, (const u8[]){47, 48, ASCR_BACK, 1}},                                 //CharAnim_Right
 	{1, (const u8[]){ 6,  6,  7,  7,  8,  8,  9, 10, 10, 11, ASCR_BACK, 1}}, //CharAnim_RightAlt
-	{0, (const u8[]){ASCR_CHGANI, CharAnim_Idle}},       //CharAnim_UnGrow
-	{0, (const u8[]){ASCR_CHGANI, CharAnim_Idle}},       //CharAnim_UnShrink
+	{1, (const u8[]){17, 18, 19, 20, 21, 22, ASCR_LOOP}},       //CharAnim_UnGrow
+	{1, (const u8[]){31, 32, 33, 34, 35, 36, 37, 38, 39, 40, ASCR_CHGANI, CharAnim_Idle}},       //CharAnim_UnShrink
 	{0, (const u8[]){ASCR_CHGANI, CharAnim_Idle}},       //CharAnim_Sing
 };
 
@@ -119,7 +159,30 @@ void Char_GF_SetFrame(void *user, u8 frame)
 void Char_GF_Tick(Character *character)
 {
 	Char_GF *this = (Char_GF*)character;
-	
+
+	//Week 3 train reaction (StageId_3_1 .. StageId_3_3) - disc 1 only
+	boolean on_week3 = stage.stage_id == StageId_3_1 ||
+	                   stage.stage_id == StageId_3_2 ||
+	                   stage.stage_id == StageId_3_3;
+#if defined(DISC1_ONLY)
+	if (on_week3)
+	{
+		if (train_moving && !this->prev_train_moving)
+		{
+			//Train started moving: ungrow (loops while moving)
+			character->set_anim(character, CharAnim_UnGrow);
+		}
+		else if (!train_moving && this->prev_train_moving)
+		{
+			//Train stopped moving: unshrink back to idle
+			character->set_anim(character, CharAnim_UnShrink);
+		}
+	}
+	this->prev_train_moving = train_moving;
+#else
+	(void)on_week3;
+#endif
+
 	//Initialize Pico test
 	if (stage.flag & STAGE_FLAG_JUST_STEP)
 	{
@@ -155,8 +218,12 @@ void Char_GF_Tick(Character *character)
 			}
 		}
 			
-		//Perform dance
+		//Perform dance (skip while train is moving on week 3, disc 1)
+#if defined(DISC1_ONLY)
+	    if (!(on_week3 && train_moving) && stage.note_scroll >= character->sing_end && (stage.song_step % stage.gf_speed) == 0)
+#else
 	    if (stage.note_scroll >= character->sing_end && (stage.song_step % stage.gf_speed) == 0)
+#endif
 		{
 			//Switch animation
 			if (character->animatable.anim == CharAnim_LeftAlt || character->animatable.anim == CharAnim_Right)
@@ -219,6 +286,7 @@ Character *Char_GF_New(fixed_t x, fixed_t y, fixed_t scale)
 	
 	Animatable_Init(&this->character.animatable, char_gf_anim);
 	Character_Init((Character*)this, x, y);
+	this->prev_train_moving = false;
 	
 	//Set character information
 	this->character.spec = 0;
@@ -242,6 +310,13 @@ Character *Char_GF_New(fixed_t x, fixed_t y, fixed_t scale)
 			"gf0.tim", //GF_ArcMain_GF0
 			"gf1.tim", //GF_ArcMain_GF1
 			"gf2.tim", //GF_ArcMain_GF2
+			"gf3.tim", //GF_ArcMain_GF3
+			"gf4.tim", //GF_ArcMain_GF4
+			"gf5.tim", //GF_ArcMain_GF5
+			"gf6.tim", //GF_ArcMain_GF6
+			"gf7.tim", //GF_ArcMain_GF7
+			"gf8.tim", //GF_ArcMain_GF8
+			"gf9.tim", //GF_ArcMain_GF9
 			NULL
 		};
 		IO_Data *arc_ptr = this->arc_ptr;

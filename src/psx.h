@@ -39,6 +39,10 @@ extern char **my_argv;
 	typedef struct {
 		char path[32];
 	} CdlFILE;
+
+	//Dummy PSX env types for PC builds
+	typedef struct { int dummy; } DISPENV;
+	typedef struct { int dummy; } DRAWENV;
 	
 	//Misc. functions
 	void FntPrint(const char *format, ...);

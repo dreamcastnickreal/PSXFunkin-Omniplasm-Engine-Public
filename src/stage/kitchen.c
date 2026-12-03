@@ -145,7 +145,7 @@ void Kitchen_HandA_Draw(Back_Kitchen* this, fixed_t x, fixed_t y)
 
 	RECT src = { cframe->src[0], cframe->src[1], cframe->src[2], cframe->src[3] };
 	RECT_FIXED dst = { ox, oy, (src.w * 3) << FIXED_SHIFT, (src.h * 3) << FIXED_SHIFT};
-	Stage_DrawTex_FlipX(&this->tex_handa, &src, &dst, stage.camera.bzoom, stage.camera.angle);
+	Stage_DrawTex_FlipX(&this->tex_handa, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 }
 
 void Kitchen_HandB_Draw(Back_Kitchen* this, fixed_t x, fixed_t y)
@@ -158,7 +158,7 @@ void Kitchen_HandB_Draw(Back_Kitchen* this, fixed_t x, fixed_t y)
 
 	RECT src = { cframe->src[0], cframe->src[1], cframe->src[2], cframe->src[3] };
 	RECT_FIXED dst = { ox, oy, (src.w * 3) << FIXED_SHIFT, (src.h * 3) << FIXED_SHIFT};
-	Stage_DrawTex(&this->tex_handb, &src, &dst, stage.camera.bzoom, stage.camera.angle);
+	Stage_DrawTex(&this->tex_handb, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 }
 
 void Kitchen_HandC_Draw(Back_Kitchen* this, fixed_t x, fixed_t y)
@@ -171,7 +171,7 @@ void Kitchen_HandC_Draw(Back_Kitchen* this, fixed_t x, fixed_t y)
 
 	RECT src = { cframe->src[0], cframe->src[1], cframe->src[2], cframe->src[3] };
 	RECT_FIXED dst = { ox, oy, (src.w * 3) << FIXED_SHIFT, (src.h * 3) << FIXED_SHIFT};
-	Stage_DrawTex_FlipX(&this->tex_handc, &src, &dst, stage.camera.bzoom, stage.camera.angle);
+	Stage_DrawTex_FlipX(&this->tex_handc, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 }
 
 void Back_Kitchen_DrawHUD(StageBack *back)
@@ -281,7 +281,7 @@ void Back_Kitchen_DrawHUD(StageBack *back)
             deg %= 360;
             if (deg < 0) deg += 360;
             u8 rot = (u8)(deg * 256 / 360);
-            Stage_DrawTexRotateCol(&this->tex_back0, &src, &dst, rot, 0, 0, 128, 128, 128, stage.camera.bzoom, stage.camera.angle);
+            Stage_DrawTexRotateCol(&this->tex_back0, &src, &dst, rot, 0, 0, 128, 128, 128, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
             // decay angle back to 0
             this->fruit_angle = FIXED_MUL(this->fruit_angle, FIXED_DEC(98,100));
         }
@@ -313,7 +313,7 @@ void Back_Kitchen_DrawFG(StageBack *back)
 	
 	if (stage.song_step >= -48 && stage.song_step <= 16)
 	{
-		Stage_DrawTex(&this->tex_back1, &window_src, &window_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back1, &window_src, &window_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 	
 	fx = stage.camera.x >> 4;
@@ -329,7 +329,7 @@ void Back_Kitchen_DrawFG(StageBack *back)
 	
 	if (stage.song_step >= 512 && stage.song_step <= 528)
 	{
-		Stage_DrawTex(&this->tex_back1, &jump_src, &jump_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back1, &jump_src, &jump_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 	
 	fx = stage.camera.x >> 4;
@@ -348,7 +348,7 @@ void Back_Kitchen_DrawFG(StageBack *back)
 	#endif
 	if (stage.song_step >= 2080 && stage.song_step <= 2084)
 	{
-		Stage_DrawTex(&this->tex_back1, &gracetext_src, &gracetext_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back1, &gracetext_src, &gracetext_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 	
 	fx = stage.camera.x >> 4;
@@ -424,7 +424,7 @@ void Back_Kitchen_DrawFG(StageBack *back)
 		}
 		
 		// Draw the texture with updated src and dst
-		Stage_DrawTex(&this->tex_back1, &soundtext_src, &soundtext_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back1, &soundtext_src, &soundtext_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 	
 	fx = stage.camera.x >> 4;
@@ -440,27 +440,27 @@ void Back_Kitchen_DrawFG(StageBack *back)
 	
 	if (stage.song_step >= -48 && stage.song_step <= 16)
 	{
-		Stage_DrawTex(&this->tex_back1, &back_src, &back_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back1, &back_src, &back_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 	if (stage.song_step >= 512 && stage.song_step <= 528)
 	{
-		Stage_DrawTex(&this->tex_back1, &back_src, &back_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back1, &back_src, &back_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 	if (stage.song_step >= 1304 && stage.song_step <= 1824)
 	{
-		Stage_DrawTex(&this->tex_back1, &back_src, &back_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back1, &back_src, &back_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 	if (stage.song_step >= 2080 && stage.song_step <= 2084)
 	{
-		Stage_DrawTex(&this->tex_back1, &back_src, &back_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back1, &back_src, &back_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 	if (stage.song_step >= 2208 && stage.song_step <= 2224)
 	{
-		Stage_DrawTex(&this->tex_back1, &back_src, &back_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back1, &back_src, &back_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 	if (stage.song_step >= 2364)
 	{
-		Stage_DrawTex(&this->tex_back1, &back_src, &back_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back1, &back_src, &back_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 	
 	fx = stage.camera.x >> 4;
@@ -476,7 +476,7 @@ void Back_Kitchen_DrawFG(StageBack *back)
 	
 	if (stage.song_step >= 1816)
 	{
-		Stage_BlendTexV2(&this->tex_cut0, &fire_src, &fire_dst, stage.camera.bzoom, 0, 192);
+		Stage_BlendTexV2(&this->tex_cut0, &fire_src, &fire_dst, stage.camera.bzoom, FIXED_DEC(100,100), 0, 192);
 	}
 }
 
@@ -501,7 +501,7 @@ void Back_Kitchen_DrawBG(StageBack *back)
 	
 	if (stage.song_step >= -48 && stage.song_step <= 784)
 	{
-		Stage_DrawTex(&this->tex_bg0, &back1_src, &back1_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_bg0, &back1_src, &back1_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 	
 	fx = stage.camera.x;
@@ -517,7 +517,7 @@ void Back_Kitchen_DrawBG(StageBack *back)
 	
 	if (stage.song_step >= 784 && stage.song_step <= 1824)
 	{
-		Stage_DrawTex(&this->tex_bg1, &back2_src, &back2_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_bg1, &back2_src, &back2_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 	
 	fx = stage.camera.x;
@@ -533,7 +533,7 @@ void Back_Kitchen_DrawBG(StageBack *back)
 	
 	if (stage.song_step >= 1824)
 	{
-		Stage_DrawTex(&this->tex_bg2, &back3_src, &back3_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_bg2, &back3_src, &back3_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 }
 
@@ -583,7 +583,7 @@ void Back_Kitchen_DrawMD(StageBack *back)
                 RECT src = {128,0,19,20};
                 RECT_FIXED dst = {fp->dst.x - stage.camera.x, fp->dst.y - stage.camera.y, fp->dst.w, fp->dst.h};
                 u8 opacity = (fp->maxLife > 0) ? (u8)(fp->life * 255 / fp->maxLife) : 0;
-                Stage_BlendTexV2(&this->tex_cut0, &src, &dst, stage.camera.bzoom, 1, opacity);
+                Stage_BlendTexV2(&this->tex_cut0, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), 1, opacity);
             }
         }
     }
@@ -704,3 +704,4 @@ StageBack *Back_Kitchen_New(void)
 	
 	return (StageBack*)this;
 }
+

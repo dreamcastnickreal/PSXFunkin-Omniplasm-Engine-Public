@@ -2,7 +2,7 @@ BUILD ?= Release
 OPTIMIZE_HOT ?= 1
 # Keep the full per-disc object set size-optimized.  This is required for the
 # 0x1B1000 usable-heap guarantee with the bundled GCC 11.2 toolchain.
-HOT_CFLAGS ?= -O2
+HOT_CFLAGS ?= -Os
 
 ifeq ($(BUILD),Debug)
 ENABLE_DEBUG ?= 1
@@ -13,11 +13,15 @@ endif
 GAME_MAKE_FLAGS = BUILD=$(BUILD) OPTIMIZE_HOT=$(OPTIMIZE_HOT) HOT_CFLAGS=$(HOT_CFLAGS) ENABLE_DEBUG=$(ENABLE_DEBUG)
 
 all:
-	@$(MAKE) -f Makefile DISC=1 $(GAME_MAKE_FLAGS)
-	@$(MAKE) -f Makefile DISC=2 $(GAME_MAKE_FLAGS)
-	@$(MAKE) -f Makefile DISC=3 $(GAME_MAKE_FLAGS)
-	@$(MAKE) -f Makefile DISC=4 $(GAME_MAKE_FLAGS)
 	@$(MAKE) -f Makefile.tools
+	@$(MAKE) -f Makefile clean DISC=1
+	@$(MAKE) -f Makefile DISC=1 $(GAME_MAKE_FLAGS)
+	@$(MAKE) -f Makefile clean DISC=2
+	@$(MAKE) -f Makefile DISC=2 $(GAME_MAKE_FLAGS)
+	@$(MAKE) -f Makefile clean DISC=3
+	@$(MAKE) -f Makefile DISC=3 $(GAME_MAKE_FLAGS)
+	@$(MAKE) -f Makefile clean DISC=4
+	@$(MAKE) -f Makefile DISC=4 $(GAME_MAKE_FLAGS)
 	@$(MAKE) -f Makefile.tim
 	@$(MAKE) -f Makefile.cht
 	@$(MAKE) -f Makefile.mch
@@ -31,11 +35,15 @@ all:
 
 .PHONY: small
 small:
-	@$(MAKE) -f Makefile DISC=1 SMALL_BUILD=1 $(GAME_MAKE_FLAGS)
-	@$(MAKE) -f Makefile DISC=2 SMALL_BUILD=1 $(GAME_MAKE_FLAGS)
-	@$(MAKE) -f Makefile DISC=3 SMALL_BUILD=1 $(GAME_MAKE_FLAGS)
-	@$(MAKE) -f Makefile DISC=4 SMALL_BUILD=1 $(GAME_MAKE_FLAGS)
 	@$(MAKE) -f Makefile.tools
+	@$(MAKE) -f Makefile clean DISC=1
+	@$(MAKE) -f Makefile DISC=1 SMALL_BUILD=1 $(GAME_MAKE_FLAGS)
+	@$(MAKE) -f Makefile clean DISC=2
+	@$(MAKE) -f Makefile DISC=2 SMALL_BUILD=1 $(GAME_MAKE_FLAGS)
+	@$(MAKE) -f Makefile clean DISC=3
+	@$(MAKE) -f Makefile DISC=3 SMALL_BUILD=1 $(GAME_MAKE_FLAGS)
+	@$(MAKE) -f Makefile clean DISC=4
+	@$(MAKE) -f Makefile DISC=4 SMALL_BUILD=1 $(GAME_MAKE_FLAGS)
 	@$(MAKE) -f Makefile.tim
 	@$(MAKE) -f Makefile.cht
 	@$(MAKE) -f Makefile.mch
@@ -49,4 +57,7 @@ small:
 
 .PHONY: all small clean
 clean:
-	@bash tools/clean-assets.sh
+	@$(MAKE) -f Makefile clean DISC=1
+	@$(MAKE) -f Makefile clean DISC=2
+	@$(MAKE) -f Makefile clean DISC=3
+	@$(MAKE) -f Makefile clean DISC=4

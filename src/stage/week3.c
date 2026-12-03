@@ -35,6 +35,7 @@ typedef struct
 } Back_Week3;
 
 //Week 3 background functions
+boolean train_moving = false;
 static const u8 win_cols[][3] = {
 	{ 49, 162, 253},
 	{ 49, 253, 140},
@@ -100,15 +101,15 @@ void Back_Week3_DrawBG(StageBack *back)
 	for (size_t i = 0; i < COUNT_OF(roof_piece); i++, roof_p++)
 	{
 		roof_dst.w = roof_p->src.w ? (roof_p->src.w * roof_p->scale) : roof_p->scale;
-		Stage_DrawTex(&this->tex_back2, &roof_p->src, &roof_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back2, &roof_p->src, &roof_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 		roof_dst.x += roof_dst.w;
 	}
 	
 	RECT roof_fillsrc = {66, 164, 7, 92};
 	RECT_FIXED roof_fill = {FIXED_DEC(-303,1) - fx, FIXED_DEC(35,1) - fy, FIXED_DEC(574,1), FIXED_DEC(79,1)};
-	Stage_DrawTex(&this->tex_back2, &roof_fillsrc, &roof_fill, stage.camera.bzoom, stage.camera.angle);
+	Stage_DrawTex(&this->tex_back2, &roof_fillsrc, &roof_fill, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	roof_fill.y = FIXED_DEC(77,1) - fy;
-	Stage_DrawTex(&this->tex_back2, &roof_fillsrc, &roof_fill, stage.camera.bzoom, stage.camera.angle);
+	Stage_DrawTex(&this->tex_back2, &roof_fillsrc, &roof_fill, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	
 	RECT thing_src = {67, 58, 138, 36};
 	RECT_FIXED thing_dst = {FIXED_DEC(-171,1) - fx, FIXED_DEC(-68,1) - fy, FIXED_DEC(-145,1), FIXED_DEC(31,1)};
@@ -116,11 +117,12 @@ void Back_Week3_DrawBG(StageBack *back)
 	#ifdef ENABLE_DEBUG
 	Debug_StageMoveDebug(&thing_dst, 4, fx, fy);
 	#endif
-	Stage_DrawTex(&this->tex_back2, &thing_src, &thing_dst, stage.camera.bzoom, stage.camera.angle);
+	Stage_DrawTex(&this->tex_back2, &thing_src, &thing_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	RECT_FIXED thing2_dst = {FIXED_DEC(154,1) - fx, FIXED_DEC(-72,1) - fy, FIXED_DEC(115,1), FIXED_DEC(31,1)};
-	Stage_DrawTex(&this->tex_back2, &thing_src, &thing2_dst, stage.camera.bzoom, stage.camera.angle);
+	Stage_DrawTex(&this->tex_back2, &thing_src, &thing2_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 
 	//Move train
+	train_moving = (this->train_x > TRAIN_END_X);
 	if (this->train_x <= TRAIN_END_X)
 	{
 		//Reset train
@@ -155,7 +157,7 @@ void Back_Week3_DrawBG(StageBack *back)
 		{
 			if (train_dst.x >= (SCREEN_WIDTH2 << FIXED_SHIFT) || train_dst.x <= -(train_dst.w + (SCREEN_WIDTH2 << FIXED_SHIFT)))
 				continue;
-			Stage_DrawTex(&this->tex_back4, &train_src, &train_dst, stage.camera.bzoom, stage.camera.angle);
+			Stage_DrawTex(&this->tex_back4, &train_src, &train_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 		}
 	}
 	
@@ -179,8 +181,8 @@ void Back_Week3_DrawBG(StageBack *back)
 	Debug_StageMoveDebug(&arcl_dst, 6, fx, fy);
 	Debug_StageMoveDebug(&arcr_dst, 7, fx, fy);
 	#endif
-	Stage_DrawTex(&this->tex_back4, &arcl_src, &arcl_dst, stage.camera.bzoom, stage.camera.angle);
-	Stage_DrawTex(&this->tex_back4, &arcr_src, &arcr_dst, stage.camera.bzoom, stage.camera.angle);
+	Stage_DrawTex(&this->tex_back4, &arcl_src, &arcl_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
+	Stage_DrawTex(&this->tex_back4, &arcr_src, &arcr_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	
 	//Draw lights
 	fx = stage.camera.x >> 1;
@@ -211,8 +213,8 @@ void Back_Week3_DrawBG(StageBack *back)
 		Debug_StageMoveDebug(&lightl_dst, 8, fx, fy);
 		Debug_StageMoveDebug(&lightr_dst, 9, fx, fy);
 		#endif
-		Stage_DrawTexCol(&this->tex_back1, &lightl_src, &lightl_dst, stage.camera.bzoom, stage.camera.angle, win_r, win_g, win_b);
-		Stage_DrawTexCol(&this->tex_back1, &lightr_src, &lightr_dst, stage.camera.bzoom, stage.camera.angle, win_r, win_g, win_b);
+		Stage_DrawTexCol(&this->tex_back1, &lightl_src, &lightl_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, win_r, win_g, win_b);
+		Stage_DrawTexCol(&this->tex_back1, &lightr_src, &lightr_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, win_r, win_g, win_b);
 	}
 	
 	//Draw buildings
@@ -227,10 +229,10 @@ void Back_Week3_DrawBG(StageBack *back)
 	Debug_StageMoveDebug(&building_dst, 10, fx, fy);
 	#endif
 
-	Stage_DrawTex(&this->tex_back0, &building_src, &building_dst, stage.camera.bzoom, stage.camera.angle);
+	Stage_DrawTex(&this->tex_back0, &building_src, &building_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	building_dst.x += building_dst.w;
 	building_src.y += building_src.h;
-	Stage_DrawTex(&this->tex_back0, &building_src, &building_dst, stage.camera.bzoom, stage.camera.angle);
+	Stage_DrawTex(&this->tex_back0, &building_src, &building_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	
 	RECT building_fillsrc = {0, 255, 1, 0};
 	RECT building_fill = {0, SCREEN_HEIGHT * 3 / 7, SCREEN_WIDTH, SCREEN_HEIGHT * 4 / 7};
@@ -251,10 +253,10 @@ void Back_Week3_DrawBG(StageBack *back)
 	Debug_StageMoveDebug(&sky_dst, 11, fx, fy);
 	#endif
 
-	Stage_DrawTex(&this->tex_back3, &sky_src, &sky_dst, stage.camera.bzoom, stage.camera.angle);
+	Stage_DrawTex(&this->tex_back3, &sky_src, &sky_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	sky_dst.x += sky_dst.w;
 	sky_src.y += sky_src.h;
-	Stage_DrawTex(&this->tex_back3, &sky_src, &sky_dst, stage.camera.bzoom, stage.camera.angle);
+	Stage_DrawTex(&this->tex_back3, &sky_src, &sky_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 }
 
 void Back_Week3_Free(StageBack *back)
@@ -288,12 +290,17 @@ StageBack *Back_Week3_New(void)
 	Gfx_LoadTex(&this->tex_back4, Archive_Find(arc_back, "back4.tim"), 0);
 	Mem_Free(arc_back);
 	
+	//Use non-pitch black background
+	Gfx_SetClear(89, 27, 84);
+	
 	//Initialize window state
 	this->win_time = -1;
 	
 	//Initialize train state
 	this->train_x = TRAIN_END_X;
 	this->train_timer = RandomRange(TRAIN_TIME_A, TRAIN_TIME_B);
+	train_moving = false;
 	
 	return (StageBack*)this;
 }
+

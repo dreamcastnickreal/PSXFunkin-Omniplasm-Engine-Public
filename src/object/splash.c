@@ -53,9 +53,9 @@ boolean Obj_Splash_Tick(Object *obj)
 	}
 	
 	if (stage.bluemode)
-		Stage_DrawTexCol(note_tex, &plub_src, &plub_dst, zoom, angle, 0, 0, 255);
+		Stage_DrawTexCol(note_tex, &plub_src, &plub_dst, zoom, FIXED_DEC(100,100), angle, 0, 0, 255);
 	else
-		Stage_DrawTex(note_tex, &plub_src, &plub_dst, zoom, angle);
+		Stage_DrawTex(note_tex, &plub_src, &plub_dst, zoom, FIXED_DEC(100,100), angle);
 	
 	//Draw tail
 	fixed_t tx =  this->sin * scale >> 6;
@@ -78,7 +78,7 @@ boolean Obj_Splash_Tick(Object *obj)
 		tail_angle = stage.camera.angle;
 	}
 	
-	Stage_DrawTexArb(note_tex, &tail_src, &tl, &tr, &bl, &br, tail_zoom, tail_angle);
+	Stage_DrawTexArb(note_tex, &tail_src, &tl, &tr, &bl, &br, tail_zoom, FIXED_DEC(100,100), tail_angle);
 	
 	return this->size >= FIXED_UNIT;
 }

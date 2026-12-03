@@ -315,7 +315,7 @@ void ABotSpeaker_Tick(ABotSpeaker *this, fixed_t x, fixed_t y, fixed_t parallax)
 			FIXED_DEC(abot_body_off[bi][2],1),
 			FIXED_DEC(abot_body_off[bi][3],1)
 		};
-		Stage_DrawTex(&this->tex_body, &body_src, &body_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_body, &body_src, &body_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 	//Draw dark body composite frame if enabled
 	if (this->use_dark)
@@ -334,7 +334,7 @@ void ABotSpeaker_Tick(ABotSpeaker *this, fixed_t x, fixed_t y, fixed_t parallax)
 			FIXED_DEC(abot_body_dark_off[bi][2],1),
 			FIXED_DEC(abot_body_dark_off[bi][3],1)
 		};
-		Stage_DrawTex(&this->tex_body, &bd_src, &bd_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_body, &bd_src, &bd_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 	
 	//Draw eyes
@@ -347,7 +347,7 @@ void ABotSpeaker_Tick(ABotSpeaker *this, fixed_t x, fixed_t y, fixed_t parallax)
 			FIXED_DEC(abot_eyes_off[efi][2],1),
 			FIXED_DEC(abot_eyes_off[efi][3],1)
 		};
-		Stage_DrawTex(&this->tex_bg, &eye_src, &eye_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_bg, &eye_src, &eye_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 
 	//Draw white square behind eyes (eye_bg)
@@ -358,7 +358,7 @@ void ABotSpeaker_Tick(ABotSpeaker *this, fixed_t x, fixed_t y, fixed_t parallax)
 			FIXED_DEC(abot_eye_bg_off[0][2],1),
 			FIXED_DEC(abot_eye_bg_off[0][3],1)
 		};
-		Stage_DrawRect(&ws_dst, stage.camera.bzoom, 255, 255, 255);
+		Stage_DrawRect(&ws_dst, stage.camera.bzoom, FIXED_DEC(100,100), 255, 255, 255);
 	}
 	
 	//Draw visualizer bars (7 bars x 6 frames)
@@ -374,7 +374,7 @@ void ABotSpeaker_Tick(ABotSpeaker *this, fixed_t x, fixed_t y, fixed_t parallax)
 			FIXED_DEC(abot_viz_off[fi][2],1),
 			FIXED_DEC(abot_viz_off[fi][3],1)
 		};
-		Stage_DrawTex(&this->tex_viz, &viz_src, &viz_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_viz, &viz_src, &viz_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 	//Bar 2 at x=59, y=-8
 	{
@@ -388,7 +388,7 @@ void ABotSpeaker_Tick(ABotSpeaker *this, fixed_t x, fixed_t y, fixed_t parallax)
 			FIXED_DEC(abot_viz_off[fi][2],1),
 			FIXED_DEC(abot_viz_off[fi][3],1)
 		};
-		Stage_DrawTex(&this->tex_viz, &viz_src, &viz_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_viz, &viz_src, &viz_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 	//Bar 3 at x=56, y=-3.5
 	{
@@ -402,7 +402,7 @@ void ABotSpeaker_Tick(ABotSpeaker *this, fixed_t x, fixed_t y, fixed_t parallax)
 			FIXED_DEC(abot_viz_off[fi][2],1),
 			FIXED_DEC(abot_viz_off[fi][3],1)
 		};
-		Stage_DrawTex(&this->tex_viz, &viz_src, &viz_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_viz, &viz_src, &viz_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 	//Bar 4 at x=66, y=-0.4
 	{
@@ -416,7 +416,7 @@ void ABotSpeaker_Tick(ABotSpeaker *this, fixed_t x, fixed_t y, fixed_t parallax)
 			FIXED_DEC(abot_viz_off[fi][2],1),
 			FIXED_DEC(abot_viz_off[fi][3],1)
 		};
-		Stage_DrawTex(&this->tex_viz, &viz_src, &viz_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_viz, &viz_src, &viz_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 	//Bar 5 at x=54, y=0.5
 	{
@@ -430,7 +430,7 @@ void ABotSpeaker_Tick(ABotSpeaker *this, fixed_t x, fixed_t y, fixed_t parallax)
 			FIXED_DEC(abot_viz_off[fi][2],1),
 			FIXED_DEC(abot_viz_off[fi][3],1)
 		};
-		Stage_DrawTex(&this->tex_viz, &viz_src, &viz_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_viz, &viz_src, &viz_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 	//Bar 6 at x=52, y=4.7
 	{
@@ -444,7 +444,7 @@ void ABotSpeaker_Tick(ABotSpeaker *this, fixed_t x, fixed_t y, fixed_t parallax)
 			FIXED_DEC(abot_viz_off[fi][2],1),
 			FIXED_DEC(abot_viz_off[fi][3],1)
 		};
-		Stage_DrawTex(&this->tex_viz, &viz_src, &viz_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_viz, &viz_src, &viz_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 	//Bar 7 at x=51, y=7
 	{
@@ -458,7 +458,7 @@ void ABotSpeaker_Tick(ABotSpeaker *this, fixed_t x, fixed_t y, fixed_t parallax)
 			FIXED_DEC(abot_viz_off[fi][2],1),
 			FIXED_DEC(abot_viz_off[fi][3],1)
 		};
-		Stage_DrawTex(&this->tex_viz, &viz_src, &viz_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_viz, &viz_src, &viz_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 
 	//Draw background
@@ -470,7 +470,7 @@ void ABotSpeaker_Tick(ABotSpeaker *this, fixed_t x, fixed_t y, fixed_t parallax)
 			FIXED_DEC(abot_bg_off[0][2],1),
 			FIXED_DEC(abot_bg_off[0][3],1)
 		};
-		Stage_DrawTex(&this->tex_bg, &bg_src, &bg_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_bg, &bg_src, &bg_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	}
 
 }

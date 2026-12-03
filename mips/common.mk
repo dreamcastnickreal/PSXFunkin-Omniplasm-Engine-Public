@@ -17,11 +17,7 @@ CXX = $(PREFIX)-g++
 
 TYPE ?= cpe
 LDSCRIPT ?= $(ROOTDIR)/$(TYPE).ld
-ifneq ($(strip $(OVERLAYSCRIPT)),)
-LDSCRIPT := $(addprefix $(OVERLAYSCRIPT) , -T$(LDSCRIPT))
-else
 LDSCRIPT := $(addprefix $(ROOTDIR)/default.ld , -T$(LDSCRIPT))
-endif
 
 USE_FUNCTION_SECTIONS ?= true
 USE_LTO ?= true
@@ -72,8 +68,7 @@ endif
 all: $(BINDIR)$(TARGET).$(TYPE)
 
 $(BINDIR)$(TARGET).$(TYPE): $(BINDIR)$(TARGET).elf
-	$(PREFIX)-objcopy $(addprefix -R , $(OVERLAYSECTION)) -O binary $< $@
-	$(foreach ovl, $(OVERLAYSECTION), $(PREFIX)-objcopy -j $(ovl) -O binary $< $(BINDIR)Overlay$(ovl);)
+	$(PREFIX)-objcopy -O binary $< $@
 
 $(BINDIR)$(TARGET).elf: $(OBJS)
 ifneq ($(strip $(BINDIR)),)
@@ -119,7 +114,7 @@ endif
 dep: $(OBJS)
 
 clean:
-	rm -f $(OBJS) $(BINDIR)Overlay.* $(BINDIR)*.elf $(BINDIR)*.ps-exe $(BINDIR)*.map $(DEPS)
+	rm -f $(OBJS) $(DEPS)
 
 ifeq ($(SKIP_DEPS),)
 ifneq ($(MAKECMDGOALS), clean)

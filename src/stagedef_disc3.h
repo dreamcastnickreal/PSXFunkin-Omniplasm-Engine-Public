@@ -20,6 +20,7 @@
 		//Song info
 		{FIXED_DEC(35,10),FIXED_DEC(35,10),FIXED_DEC(35,10)},
 
+		FIXED_DEC(1,1), FIXED_DEC(1,1),   // player_scroll_speed_mult, opponent_scroll_speed_mult
 		//Song info
 		5, 1,
 		XA_Applecore, 0,
@@ -47,6 +48,7 @@
 		//Song info
 		{FIXED_DEC(28,10),FIXED_DEC(28,10),FIXED_DEC(28,10)},
 
+		FIXED_DEC(1,1), FIXED_DEC(1,1),   // player_scroll_speed_mult, opponent_scroll_speed_mult
 		//Song info
 		5, 2,
 		XA_Frustration, 2,

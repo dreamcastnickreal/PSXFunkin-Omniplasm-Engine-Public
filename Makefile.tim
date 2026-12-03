@@ -27,6 +27,7 @@ all: \
 	iso/stage/hudextra.tim \
 	iso/stage/phase3.tim \
 	iso/stage/pause.tim \
+	iso/stage/unown.tim \
 	iso/characters/bf/main.arc \
 	iso/characters/bf/dead.arc \
 	iso/characters/3dbf/main.arc \
@@ -127,7 +128,7 @@ iso/characters/orange/main.arc: iso/characters/orange/orange0.tim iso/characters
 iso/characters/jerry/main.arc: iso/characters/jerry/jerry0.tim iso/characters/jerry/jerry1.tim iso/characters/jerry/jerry2.tim iso/characters/jerry/jerry3.tim iso/characters/jerry/jerry4.tim iso/characters/jerry/jerry5.tim iso/characters/jerry/jerry6.tim iso/characters/jerry/jerry7.tim iso/characters/jerry/jerry8.tim iso/characters/jerry/jerry9.tim iso/characters/jerry/jerry10.tim iso/characters/jerry/jerry11.tim iso/characters/jerry/jerry12.tim iso/characters/jerry/jerry13.tim iso/characters/jerry/jerry14.tim iso/characters/jerry/jerry15.tim iso/characters/jerry/jerry16.tim iso/characters/jerry/jerry17.tim iso/characters/jerry/jerry18.tim iso/characters/jerry/jerry19.tim iso/characters/jerry/jerry20.tim 
 
 # GF
-iso/characters/gf/main.arc: iso/characters/gf/gf0.tim iso/characters/gf/gf1.tim iso/characters/gf/gf2.tim
+iso/characters/gf/main.arc: iso/characters/gf/gf0.tim iso/characters/gf/gf1.tim iso/characters/gf/gf2.tim iso/characters/gf/gf3.tim iso/characters/gf/gf4.tim iso/characters/gf/gf5.tim iso/characters/gf/gf6.tim iso/characters/gf/gf7.tim iso/characters/gf/gf8.tim iso/characters/gf/gf9.tim
 iso/characters/gf/tut.arc: iso/characters/gf/tut0.tim iso/characters/gf/tut1.tim
 
 # Logan

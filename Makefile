@@ -7,7 +7,7 @@ TLOAD_ADDR ?= 0x80010000
 RAM_ORIGIN ?= 0x80010000
 # Main RAM available after the PS-X EXE load address (0x80010000..0x80200000).
 # The linker reserves STACK_SIZE below STACK_ADDR before exposing the heap.
-RAM_LENGTH ?= 0x1F0000
+RAM_LENGTH ?= 0x1A0000
 STACK_SIZE ?= 0x400 
 GFX_OTLEN ?= 6
 GFX_PRIBUFF_LEN ?= 16384 # Keep the 32 KiB primitive buffer
@@ -16,10 +16,11 @@ USE_LIBSND ?= 0
 USE_MEMCARD ?= 1
 BUILD ?= Release
 OPTIMIZE_HOT ?= 1
-# Hot gameplay/render code: speed optimized with -Os for 60 FPS performance.
-# LZ4 decompressor is in gfx.c which gets these flags for max speed.
-# Non-hot code uses -Os for size optimization while LZ4 compression remains intact.
-HOT_CFLAGS ?= -O2 -fomit-frame-pointer -fno-common -fno-builtin -fno-strict-aliasing -fno-unwind-tables -fno-asynchronous-unwind-tables -fmerge-all-constants -fipa-icf
+USE_LTO ?= true
+
+# Hot gameplay/render code: size-optimized (-Os) to preserve RAM heap,
+# while src/gfx.c (LZ4 decompressor) receives -O2 separately for max speed.
+HOT_CFLAGS ?= -Os -fomit-frame-pointer -fno-common -fno-builtin -fno-strict-aliasing -fno-unwind-tables -fno-asynchronous-unwind-tables -fmerge-all-constants -fipa-icf
 
 ifeq ($(BUILD),Debug)
 ENABLE_DEBUG ?= 1
@@ -30,16 +31,12 @@ endif
 # Real hardware defaults: keep debug/printf/debug movement compiled out unless explicitly enabled.
 VOLTEX_ENABLE_DEBUG ?= 0
 
-ifeq ($(DISC),4)
+# Fix 1: Enable SMALL_BUILD across ALL discs so unused stages/characters are stripped on every disc.
 SMALL_BUILD ?= 1
 STACK_ADDR ?= 0x801FFFF0
 # Fail the link unless the allocator receives at least this full usable span.
 # All discs must stay above 0x1B0000 (disc 2 was stuck at ~0x1A07F0).
 MIN_HEAP_SIZE ?= 0x1A0000
-else
-STACK_ADDR ?= 0x801FFFF0
-MIN_HEAP_SIZE ?= 0x1A0000
-endif
 
 SRCS = src/main.c \
        src/mutil.c \
@@ -67,6 +64,7 @@ SRCS = src/main.c \
         src/tween.c \
         src/note_def.c \
         src/modchart.c \
+		src/mechanics.c \
         src/stage/dummy.c \
        src/stage/bvoid.c \
        src/stage/week1.c \
@@ -132,6 +130,7 @@ EVERYWHERE_LIST = \
         src/tween.c \
         src/note_def.c \
         src/modchart.c \
+		src/mechanics.c \
         src/animation.c \
        src/character.c \
        src/object.c \
@@ -181,7 +180,8 @@ DISC2_INCLUDE = \
        src/character/exep3.c \
        src/character/ultram.c \
 	   src/character/ticking.c \
-       src/stage/trio.c
+       src/stage/trio.c \
+       src/stage/stars.c
 
 # Disc3 extras (used on disc3: Dummy only; week1/3dbf unused)
 DISC3_INCLUDE = \
@@ -218,7 +218,6 @@ DISC4_INCLUDE = \
        src/stage/kitchen.c
 
 # Per-disc filtering: each disc keeps EVERYWHERE plus only its own extras.
-# (The old union of all DISCx_INCLUDE kept every object for every disc.)
 ifeq ($(SMALL_BUILD),1)
 ifeq ($(DISC),1)
 SRCS := $(filter $(EVERYWHERE_LIST) $(DISC1_INCLUDE), $(SRCS))
@@ -249,7 +248,7 @@ endif
 ifeq ($(ENABLE_DEBUG),1)
 CPPFLAGS += -DENABLE_DEBUG
 else
-# Optimize for size by default; hot objects get -Os for performance.
+# Optimize for size by default.
 CFLAGS += -Os -fomit-frame-pointer -fno-common -fno-builtin -fno-strict-aliasing -fno-unwind-tables -fno-asynchronous-unwind-tables -fmerge-all-constants -fipa-icf -ffunction-sections -fdata-sections
 endif
 LDFLAGS += -Wl,--defsym=TLOAD_ADDR=$(TLOAD_ADDR) -Wl,--defsym=RAM_ORIGIN=$(RAM_ORIGIN) -Wl,--defsym=RAM_LENGTH=$(RAM_LENGTH) -Wl,--defsym=STACK_ADDR=$(STACK_ADDR) -Wl,--defsym=__stack_size=$(STACK_SIZE) -Wl,--defsym=MIN_HEAP_SIZE=$(MIN_HEAP_SIZE)
@@ -289,12 +288,53 @@ endif
 LDFLAGS += -Wl,--gc-sections -Wl,--end-group -s
 
 ifeq ($(OPTIMIZE_HOT),1)
-# Apply hot flags (-Os) only to performance-critical files for 60 FPS.
-# Rest of the code uses -Os for size optimization while LZ4 compression remains intact.
-HOT_SRCS = src/gfx.c src/stage.c src/stage_enhanced_draw.c src/character.c src/animation.c src/modchart.c src/note_def.c src/timer.c src/pad.c src/object.c src/object/combo.c src/object/splash.c src/mutil.c src/menu.c src/trans.c src/tween.c
+# Fix 3: Apply -Os HOT_CFLAGS to gameplay/render files to prevent -O2 code bloat,
+# and give -O2 strictly to src/gfx.c so LZ4 decompression stays at max speed.
+HOT_SRCS = src/stage.c src/stage_enhanced_draw.c src/character.c src/animation.c src/modchart.c src/note_def.c src/timer.c src/pad.c src/object.c src/object/combo.c src/object/splash.c src/mutil.c src/menu.c src/trans.c src/tween.c
 HOT_OBJECTS = $(addprefix $(OBJDIR)/,$(addsuffix .o,$(basename $(HOT_SRCS))))
 
 $(HOT_OBJECTS): CFLAGS += $(HOT_CFLAGS)
+$(OBJDIR)/src/gfx.o: CFLAGS += $(HOT_CFLAGS) -O2
 endif
 
 include mips/common.mk
+
+# Stage texture archives.  Keep the TIMs as individual build inputs so a
+# changed texture rebuilds only the affected archive.
+iso/stages/week1/back.arc: iso/stages/week1/back0.tim iso/stages/week1/back1.tim
+	tools/funkinarcpak/funkinarcpak.exe $@ $^
+
+iso/stages/week2/back.arc: iso/stages/week2/back0.tim iso/stages/week2/back1.tim iso/stages/week2/back2.tim
+	tools/funkinarcpak/funkinarcpak.exe $@ $^
+
+iso/stages/week3/back.arc: iso/stages/week3/back0.tim iso/stages/week3/back1.tim iso/stages/week3/back2.tim iso/stages/week3/back3.tim iso/stages/week3/back4.tim
+	tools/funkinarcpak/funkinarcpak.exe $@ $^
+
+iso/stages/trio/back.arc: $(addprefix iso/stages/trio/,$(addsuffix .tim,back0 back1 back2 back3 back4 back5 back6 back7 back8 back9 back10))
+	tools/funkinarcpak/funkinarcpak.exe $@ $^
+
+iso/stages/kitchen/back.arc: iso/stages/kitchen/back0.tim iso/stages/kitchen/back1.tim iso/stages/kitchen/bg0.tim iso/stages/kitchen/bg1.tim iso/stages/kitchen/bg2.tim iso/stages/kitchen/cut0.tim
+	tools/funkinarcpak/funkinarcpak.exe $@ $^
+
+iso/stages/kitchen/handa.arc: iso/stages/kitchen/handa.tim
+	tools/funkinarcpak/funkinarcpak.exe $@ $^
+
+iso/stages/kitchen/handb.arc: iso/stages/kitchen/handb.tim
+	tools/funkinarcpak/funkinarcpak.exe $@ $^
+
+iso/stages/kitchen/handc.arc: iso/stages/kitchen/handc.tim
+	tools/funkinarcpak/funkinarcpak.exe $@ $^
+
+# Stars' four acts are generated from their complete TIM directories.
+iso/stages/stars/act1.arc: $(wildcard iso/stages/stars/act1/*.tim)
+	tools/funkinarcpak/funkinarcpak.exe $@ $^
+
+iso/stages/stars/act2.arc: $(wildcard iso/stages/stars/act2/*.tim)
+	tools/funkinarcpak/funkinarcpak.exe $@ $^
+
+iso/stages/stars/act3.arc: $(wildcard iso/stages/stars/act3/*.tim)
+	tools/funkinarcpak/funkinarcpak.exe $@ $^
+
+iso/stages/stars/act4.arc: $(wildcard iso/stages/stars/act4/*.tim)
+	tools/funkinarcpak/funkinarcpak.exe $@ $^
+

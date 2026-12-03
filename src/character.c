@@ -487,10 +487,7 @@ static void Character_GhostDrawStored(Character *this)
 		dst.h = FIXED_MUL(src.h << FIXED_SHIFT, this->size);
 		/* Opaque draws: older ghosts land behind progressively darker,
 		 * so the fade reads without additive blowout. */
-		Stage_DrawTexAll(&ghost->tex, &src, &dst,
-			stage.camera.bzoom, stage.camera.angle, 0,
-			ghost->r, ghost->g, ghost->b, opacity,
-			false, false, false, 0, 0);
+		Stage_DrawTexAll(&ghost->tex, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, 0, ghost->r, ghost->g, ghost->b, opacity, false, false, false, 0, 0);
 
 		if (!stage.paused && ghost->fading)
 		{
@@ -1191,10 +1188,7 @@ static void Character_TrailDrawStored(Character *this)
 		dst.h = FIXED_MUL(src.h << FIXED_SHIFT, this->size);
 		//Opaque draws: newest brightest lands in front of progressively
 		//darker copies, so the fade reads without additive blowout
-		Stage_DrawTexAll(&trail->tex, &src, &dst,
-			stage.camera.bzoom, stage.camera.angle, 0,
-			trail->r, trail->g, trail->b, (u8)opacity,
-			false, false, false, 0, 0);
+		Stage_DrawTexAll(&trail->tex, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, 0, trail->r, trail->g, trail->b, (u8)opacity, false, false, false, 0, 0);
 	}
 	this->x = old_x;
 	this->y = old_y;
@@ -1468,9 +1462,9 @@ void Character_DrawParallax(Character *this, Gfx_Tex *tex, const CharFrame *cfra
 	dst.h = FIXED_MUL(dst.h, this->size);
 
 	if (stage.bluemode)
-		Stage_DrawTexColOpacity(tex, &src, &dst, stage.camera.bzoom, stage.camera.angle, 0, 0, 255, this->opacity);
+		Stage_DrawTexColOpacity(tex, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, 0, 0, 255, this->opacity);
 	else
-		Stage_DrawTexOpacity(tex, &src, &dst, stage.camera.bzoom, stage.camera.angle, this->opacity);
+		Stage_DrawTexOpacity(tex, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, this->opacity);
 }
 
 void Character_DrawParallaxFlipped(Character *this, Gfx_Tex *tex, const CharFrame *cframe, fixed_t parallax)
@@ -1496,7 +1490,7 @@ void Character_DrawParallaxFlipped(Character *this, Gfx_Tex *tex, const CharFram
 		Gfx_DrawTexColFlipX(tex, &src, &sdst, 0x80, 0x80, 0x80);
 	}
 	else
-		Stage_DrawTex_FlipX(tex, &src, &dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex_FlipX(tex, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 }
 
 void Character_Draw(Character *this, Gfx_Tex *tex, const CharFrame *cframe)
@@ -1522,7 +1516,7 @@ void Character_DrawParallaxCol(Character *this, Gfx_Tex *tex, const CharFrame *c
 
 	RECT src = {cframe->src[0], cframe->src[1], cframe->src[2], cframe->src[3]};
 	RECT_FIXED dst = {x, y, src.w << FIXED_SHIFT, src.h << FIXED_SHIFT};
-	Stage_DrawTexColOpacity(tex, &src, &dst, stage.camera.bzoom, stage.camera.angle, r, g, b, this->opacity);
+	Stage_DrawTexColOpacity(tex, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, r, g, b, this->opacity);
 }
 
 void Character_DrawCol(Character *this, Gfx_Tex *tex, const CharFrame *cframe, u8 r, u8 g, u8 b)
@@ -1562,7 +1556,7 @@ void Character_DrawParallaxBlendCol(Character *this, Gfx_Tex *tex, const CharFra
 		src.h << FIXED_SHIFT
 	};
 
-	Stage_BlendTexCol( tex, &src, &dst, stage.camera.bzoom, stage.camera.angle, r, g, b, mode);
+	Stage_BlendTexCol(tex, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, r, g, b, mode);
 }
 
 void Character_DrawBlendCol(Character *this, Gfx_Tex *tex, const CharFrame *cframe, u8 r, u8 g, u8 b, u8 mode)
@@ -1601,7 +1595,7 @@ void Character_DrawParallaxBlendCol_Reflection(Character *this, Gfx_Tex *tex, co
 	u8 bb = b / 2;
 
 	// draw using Y-flip version
-	Stage_BlendTexCol_FlipY(tex, &src, &dst, stage.camera.bzoom, stage.camera.angle, rr, gg, bb, mode);
+	Stage_BlendTexCol_FlipY(tex, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, rr, gg, bb, mode);
 }
 
 void Character_DrawBlendCol_Reflection(Character *this, Gfx_Tex *tex, const CharFrame *cframe, u8 r, u8 g, u8 b, u8 mode)

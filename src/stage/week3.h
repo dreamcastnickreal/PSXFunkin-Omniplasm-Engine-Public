@@ -12,4 +12,7 @@
 //Week 3 functions
 StageBack *Back_Week3_New();
 
+//Train moving state (set by Back_Week3_DrawBG) for GF reactions - disc 1 only
+extern boolean train_moving;
+
 #endif

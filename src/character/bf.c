@@ -507,7 +507,7 @@ void Char_BF_Tick(Character *character)
 					skull_dim,
 					skull_dim,
 				};
-				Stage_DrawTex(&this->tex_retry, &frag_src, &frag_dst, FIXED_MUL(stage.camera.zoom, stage.bump), stage.camera.angle);
+				Stage_DrawTex(&this->tex_retry, &frag_src, &frag_dst, FIXED_MUL(stage.camera.zoom, stage.bump), FIXED_DEC(100,100), stage.camera.angle);
 				
 				//Move fragment
 				frag->x += frag->xsp;
@@ -535,12 +535,12 @@ void Char_BF_Tick(Character *character)
 		};
 		
 		//Cross - Retry
-		Stage_DrawTex(&this->tex_retry, &button_src, &button_dst, FIXED_MUL(stage.camera.zoom, stage.bump), stage.camera.angle);
+		Stage_DrawTex(&this->tex_retry, &button_src, &button_dst, FIXED_MUL(stage.camera.zoom, stage.bump), FIXED_DEC(100,100), stage.camera.angle);
 		
 		//Circle - Blueball
 		button_src.x = 16;
 		button_dst.y += FIXED_DEC(56,1);
-		Stage_DrawTex(&this->tex_retry, &button_src, &button_dst, FIXED_MUL(stage.camera.zoom, stage.bump), stage.camera.angle);
+		Stage_DrawTex(&this->tex_retry, &button_src, &button_dst, FIXED_MUL(stage.camera.zoom, stage.bump), FIXED_DEC(100,100), stage.camera.angle);
 		
 		u8 retry_frame;
 
@@ -584,7 +584,7 @@ void Char_BF_Tick(Character *character)
 			FIXED_DEC(48,1),
 			FIXED_DEC(32,1),
 		};
-		Stage_DrawTex(&this->tex_retry, &retry_src, &retry_dst, FIXED_MUL(stage.camera.zoom, stage.bump), stage.camera.angle);
+		Stage_DrawTex(&this->tex_retry, &retry_src, &retry_dst, FIXED_MUL(stage.camera.zoom, stage.bump), FIXED_DEC(100,100), stage.camera.angle);
 	}
 	
 	//Animate and draw character

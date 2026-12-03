@@ -11,7 +11,7 @@
 #include "fixed.h"
 
 // Packed chart event flags
-#define EVENTS_FLAG_VARIANT 0x000FFFFC
+#define EVENTS_FLAG_VARIANT 0x001FFFFC
 
 #define EVENTS_FLAG_SPEED     (1 << 2) // Change Scroll Speed
 #define EVENTS_FLAG_GF        (1 << 3) // Set GF Speed

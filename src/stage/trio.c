@@ -109,7 +109,7 @@ void Back_Trio_DrawFG(StageBack *back)
 			for (ov_i = 0; ov_i < 8; ov_i++)
 			{
 				if (stage.song_step >= overlay_win[ov_i][0] && stage.song_step <= overlay_win[ov_i][1])
-					Stage_DrawTexAll(&this->tex_back5, &overlay_src, &overlay_dst, stage.camera.bzoom, stage.camera.angle, 0, 0x80, 0x80, 0x80, opacity, false, false, false, 0, 0);
+					Stage_DrawTexAll(&this->tex_back5, &overlay_src, &overlay_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, 0, 0x80, 0x80, 0x80, opacity, false, false, false, 0, 0);
 			}
 		}
 	}
@@ -126,9 +126,9 @@ void Back_Trio_DrawFG(StageBack *back)
 		FIXED_DEC(380,1)
 	};
 	if (stage.stage_id == StageId_4_6 && stage.song_step >= -100 && stage.song_step <= 1040)
-		Stage_DrawTex(&this->tex_back1, &normtrees_src, &normtrees_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back1, &normtrees_src, &normtrees_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	if (stage.stage_id == StageId_4_6 && stage.song_step >= 2832 && stage.song_step <= 4111)
-		Stage_DrawTex(&this->tex_back1, &normtrees_src, &normtrees_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back1, &normtrees_src, &normtrees_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	
 	RECT normtreesflip_src = {0, 0, 256, 256};
 	RECT_FIXED normtreesflip_dst = {
@@ -139,7 +139,7 @@ void Back_Trio_DrawFG(StageBack *back)
 	};
 	
 	if (stage.stage_id == StageId_4_6 && stage.song_step >= 1296 && stage.song_step <= 2320)
-		Stage_DrawTex(&this->tex_back8, &normtreesflip_src, &normtreesflip_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back8, &normtreesflip_src, &normtreesflip_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	
 	//Draw xenophanes foreground trees
 	RECT xenotrees_src = {0, 0, 256, 256};
@@ -150,9 +150,9 @@ void Back_Trio_DrawFG(StageBack *back)
 		FIXED_DEC(380,1)
 	};
 	if (stage.stage_id == StageId_4_6 && stage.song_step >= 1040 && stage.song_step <= 1296)
-		Stage_DrawTex(&this->tex_back4, &xenotrees_src, &xenotrees_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back4, &xenotrees_src, &xenotrees_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	if (stage.stage_id == StageId_4_6 && stage.song_step >= 4111 && stage.song_step <= 5250)
-		Stage_DrawTex(&this->tex_back4, &xenotrees_src, &xenotrees_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back4, &xenotrees_src, &xenotrees_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	
 	RECT xenotreesflip_src = {0, 0, 256, 256};
 	RECT_FIXED xenotreesflip_dst = {
@@ -162,7 +162,7 @@ void Back_Trio_DrawFG(StageBack *back)
 		FIXED_DEC(380,1)
 	};
 	if (stage.stage_id == StageId_4_6 && stage.song_step >= 2320 && stage.song_step <= 2832)
-		Stage_DrawTex(&this->tex_back9, &xenotreesflip_src, &xenotreesflip_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back9, &xenotreesflip_src, &xenotreesflip_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 }
 
 //Trio background functions
@@ -183,9 +183,9 @@ void Back_Trio_DrawBG(StageBack *back)
 		FIXED_DEC(380,1)
 	};
 	if (stage.stage_id == StageId_4_6 && stage.song_step >= -100 && stage.song_step <= 1040)
-		Stage_DrawTex(&this->tex_back0, &normbg_src, &normbg_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back0, &normbg_src, &normbg_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	if (stage.stage_id == StageId_4_6 && stage.song_step >= 2832 && stage.song_step <= 4111)
-		Stage_DrawTex(&this->tex_back0, &normbg_src, &normbg_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back0, &normbg_src, &normbg_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	
 	RECT normbgflip_src = {0, 0, 256, 256};
 	RECT_FIXED normbgflip_dst = {
@@ -195,7 +195,7 @@ void Back_Trio_DrawBG(StageBack *back)
 		FIXED_DEC(380,1)
 	};
 	if (stage.stage_id == StageId_4_6 && stage.song_step >= 1296 && stage.song_step <= 2320)
-		Stage_DrawTex(&this->tex_back7, &normbgflip_src, &normbgflip_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back7, &normbgflip_src, &normbgflip_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	
 	//Draw xenophanes background
 	RECT xenobg_src = {0, 0, 256, 256};
@@ -206,9 +206,9 @@ void Back_Trio_DrawBG(StageBack *back)
 		FIXED_DEC(380,1)
 	};
 	if (stage.stage_id == StageId_4_6 && stage.song_step >= 1040 && stage.song_step <= 1296)
-		Stage_DrawTex(&this->tex_back6, &xenobg_src, &xenobg_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back6, &xenobg_src, &xenobg_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	if (stage.stage_id == StageId_4_6 && stage.song_step >= 4111 && stage.song_step <= 5250)
-		Stage_DrawTex(&this->tex_back6, &xenobg_src, &xenobg_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back6, &xenobg_src, &xenobg_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	
 	RECT xenobgflip_src = {0, 0, 256, 256};
 	RECT_FIXED xenobgflip_dst = {
@@ -218,7 +218,7 @@ void Back_Trio_DrawBG(StageBack *back)
 		FIXED_DEC(380,1)
 	};
 	if (stage.stage_id == StageId_4_6 && stage.song_step >= 2320 && stage.song_step <= 2832)
-		Stage_DrawTex(&this->tex_back10, &xenobgflip_src, &xenobgflip_dst, stage.camera.bzoom, stage.camera.angle);	
+		Stage_DrawTex(&this->tex_back10, &xenobgflip_src, &xenobgflip_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);	
 	
 	//Draw backdrop
 	RECT backdrop_src = {0, 0, 256, 256};
@@ -229,11 +229,11 @@ void Back_Trio_DrawBG(StageBack *back)
 		FIXED_DEC(380,1)
 	};
 	if (stage.stage_id == StageId_4_6 && stage.song_step >= -100 && stage.song_step <= 1040)
-		Stage_DrawTex(&this->tex_back2, &backdrop_src, &backdrop_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back2, &backdrop_src, &backdrop_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	if (stage.stage_id == StageId_4_6 && stage.song_step >= 1296 && stage.song_step <= 2320)
-		Stage_DrawTex(&this->tex_back2, &backdrop_src, &backdrop_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back2, &backdrop_src, &backdrop_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	if (stage.stage_id == StageId_4_6 && stage.song_step >= 2832 && stage.song_step <= 4111)
-		Stage_DrawTex(&this->tex_back2, &backdrop_src, &backdrop_dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_back2, &backdrop_src, &backdrop_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 
 	//Draw xenophanes backdrop
 	//Static-noise overlay, table-driven like DrawFG (cases 0-4 tile 1,
@@ -263,7 +263,7 @@ void Back_Trio_DrawBG(StageBack *back)
 			for (ov_i = 0; ov_i < 3; ov_i++)
 			{
 				if (stage.song_step >= overlay_win[ov_i][0] && stage.song_step <= overlay_win[ov_i][1])
-					Stage_DrawTex(&this->tex_back3, &overlay_src, &overlay_dst, stage.camera.bzoom, stage.camera.angle);
+					Stage_DrawTex(&this->tex_back3, &overlay_src, &overlay_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 			}
 		}
 	}
@@ -308,3 +308,4 @@ StageBack *Back_Trio_New(void)
 	
 	return (StageBack*)this;
 }
+

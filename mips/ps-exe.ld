@@ -175,7 +175,7 @@ SECTIONS {
     __bss_start = .;
     .sbss (NOLOAD) : {
         *(.dynsbss)
-        *(.sbss .sbss.* .gnu.linkonce.sb.*)
+        *(.sbss .sbss.* .gnu.linkonce.sb.*) 
         *(.scommon)
         *(.dynbss)
         *(.bss .bss.* .gnu.linkonce.b.*)

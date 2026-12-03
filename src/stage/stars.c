@@ -737,11 +737,11 @@ void Stars_Act2introgf_Act1_Draw(Back_Stars *this, fixed_t x, fixed_t y, u8 op, 
 	RECT_FIXED dst = {ox, oy, _dw << FIXED_SHIFT, _dh << FIXED_SHIFT};
 	u8 _a = (u8)this->act2IntroGF_act1_angle;
 	if (_a)
-		Stage_DrawTexRotate(&this->tex_act2IntroGF_act1, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTexRotate(&this->tex_act2IntroGF_act1, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else if (op >= 255)
-		Stage_DrawTex(&this->tex_act2IntroGF_act1, &src, &dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_act2IntroGF_act1, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else
-		Stage_DrawTexOpacity(&this->tex_act2IntroGF_act1, &src, &dst, stage.camera.bzoom, stage.camera.angle, op);
+		Stage_DrawTexOpacity(&this->tex_act2IntroGF_act1, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, op);
 }
 
 //Act2introeyes_Act1 animation and rects
@@ -794,11 +794,11 @@ void Stars_Act2introeyes_Act1_Draw(Back_Stars *this, fixed_t x, fixed_t y, u8 op
 	RECT_FIXED dst = {ox, oy, _dw << FIXED_SHIFT, _dh << FIXED_SHIFT};
 	u8 _a = (u8)this->act2IntroEyes_act1_angle;
 	if (_a)
-		Stage_DrawTexRotate(&this->tex_act2IntroEyes_act1, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTexRotate(&this->tex_act2IntroEyes_act1, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else if (op >= 255)
-		Stage_DrawTex(&this->tex_act2IntroEyes_act1, &src, &dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_act2IntroEyes_act1, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else
-		Stage_DrawTexOpacity(&this->tex_act2IntroEyes_act1, &src, &dst, stage.camera.bzoom, stage.camera.angle, op);
+		Stage_DrawTexOpacity(&this->tex_act2IntroEyes_act1, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, op);
 }
 
 //Stat_Act1 animation and rects
@@ -846,11 +846,11 @@ void Stars_Stat_Act1_Draw(Back_Stars *this, fixed_t x, fixed_t y, u8 op, int ii)
 	RECT_FIXED dst = {ox, oy, _dw << FIXED_SHIFT, _dh << FIXED_SHIFT};
 	u8 _a = (u8)this->stat_act1_angle;
 	if (_a)
-		Stage_DrawTexRotate(&this->tex_stat_act1, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTexRotate(&this->tex_stat_act1, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else if (op >= 255)
-		Stage_DrawTex(&this->tex_stat_act1, &src, &dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_stat_act1, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else
-		Stage_DrawTexOpacity(&this->tex_stat_act1, &src, &dst, stage.camera.bzoom, stage.camera.angle, op);
+		Stage_DrawTexOpacity(&this->tex_stat_act1, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, op);
 }
 
 //Stat_Act2 animation and rects
@@ -898,11 +898,11 @@ void Stars_Stat_Act2_Draw(Back_Stars *this, fixed_t x, fixed_t y, u8 op, int ii)
 	RECT_FIXED dst = {ox, oy, _dw << FIXED_SHIFT, _dh << FIXED_SHIFT};
 	u8 _a = (u8)this->stat_act2_angle;
 	if (_a)
-		Stage_DrawTexRotate(&this->tex_stat_act2, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTexRotate(&this->tex_stat_act2, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else if (op >= 255)
-		Stage_DrawTex(&this->tex_stat_act2, &src, &dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_stat_act2, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else
-		Stage_DrawTexOpacity(&this->tex_stat_act2, &src, &dst, stage.camera.bzoom, stage.camera.angle, op);
+		Stage_DrawTexOpacity(&this->tex_stat_act2, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, op);
 }
 
 //Body_Act3 animation and rects
@@ -968,11 +968,11 @@ void Stars_Body_Act3_Draw(Back_Stars *this, fixed_t x, fixed_t y, u8 op, int ii)
 	RECT_FIXED dst = {ox, oy, _dw << FIXED_SHIFT, _dh << FIXED_SHIFT};
 	u8 _a = (u8)this->body_act3_angle;
 	if (_a)
-		Stage_DrawTexRotate(&this->tex_body_act3, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTexRotate(&this->tex_body_act3, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else if (op >= 255)
-		Stage_DrawTex(&this->tex_body_act3, &src, &dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_body_act3, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else
-		Stage_DrawTexOpacity(&this->tex_body_act3, &src, &dst, stage.camera.bzoom, stage.camera.angle, op);
+		Stage_DrawTexOpacity(&this->tex_body_act3, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, op);
 }
 
 //Eyes_Act3 animation and rects
@@ -1020,11 +1020,11 @@ void Stars_Eyes_Act3_Draw(Back_Stars *this, fixed_t x, fixed_t y, u8 op, int ii)
 	RECT_FIXED dst = {ox, oy, _dw << FIXED_SHIFT, _dh << FIXED_SHIFT};
 	u8 _a = (u8)this->eyes_act3_angle;
 	if (_a)
-		Stage_DrawTexRotate(&this->tex_eyes_act3, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTexRotate(&this->tex_eyes_act3, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else if (op >= 255)
-		Stage_DrawTex(&this->tex_eyes_act3, &src, &dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_eyes_act3, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else
-		Stage_DrawTexOpacity(&this->tex_eyes_act3, &src, &dst, stage.camera.bzoom, stage.camera.angle, op);
+		Stage_DrawTexOpacity(&this->tex_eyes_act3, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, op);
 }
 
 //Headp1_Act3 animation and rects
@@ -1133,11 +1133,11 @@ void Stars_Headp1_Act3_Draw(Back_Stars *this, fixed_t x, fixed_t y, u8 op, int i
 	RECT_FIXED dst = {ox, oy, _dw << FIXED_SHIFT, _dh << FIXED_SHIFT};
 	u8 _a = (u8)this->headp1_act3_angle;
 	if (_a)
-		Stage_DrawTexRotate(&this->tex_headp1_act3, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTexRotate(&this->tex_headp1_act3, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else if (op >= 255)
-		Stage_DrawTex(&this->tex_headp1_act3, &src, &dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_headp1_act3, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else
-		Stage_DrawTexOpacity(&this->tex_headp1_act3, &src, &dst, stage.camera.bzoom, stage.camera.angle, op);
+		Stage_DrawTexOpacity(&this->tex_headp1_act3, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, op);
 }
 
 //Headp2_Act3 animation and rects
@@ -1236,11 +1236,11 @@ void Stars_Headp2_Act3_Draw(Back_Stars *this, fixed_t x, fixed_t y, u8 op, int i
 	RECT_FIXED dst = {ox, oy, _dw << FIXED_SHIFT, _dh << FIXED_SHIFT};
 	u8 _a = (u8)this->headp2_act3_angle;
 	if (_a)
-		Stage_DrawTexRotate(&this->tex_headp2_act3, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTexRotate(&this->tex_headp2_act3, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else if (op >= 255)
-		Stage_DrawTex(&this->tex_headp2_act3, &src, &dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_headp2_act3, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else
-		Stage_DrawTexOpacity(&this->tex_headp2_act3, &src, &dst, stage.camera.bzoom, stage.camera.angle, op);
+		Stage_DrawTexOpacity(&this->tex_headp2_act3, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, op);
 }
 
 //Hills_Act3 animation and rects
@@ -1287,11 +1287,11 @@ void Stars_Hills_Act3_Draw(Back_Stars *this, fixed_t x, fixed_t y, u8 op, int ii
 	RECT_FIXED dst = {ox, oy, _dw << FIXED_SHIFT, _dh << FIXED_SHIFT};
 	u8 _a = (u8)this->hills_act3_angle;
 	if (_a)
-		Stage_DrawTexRotate(&this->tex_hills_act3, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTexRotate(&this->tex_hills_act3, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else if (op >= 255)
-		Stage_DrawTex(&this->tex_hills_act3, &src, &dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_hills_act3, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else
-		Stage_DrawTexOpacity(&this->tex_hills_act3, &src, &dst, stage.camera.bzoom, stage.camera.angle, op);
+		Stage_DrawTexOpacity(&this->tex_hills_act3, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, op);
 }
 
 //Stat_Act3 animation and rects
@@ -1339,11 +1339,11 @@ void Stars_Stat_Act3_Draw(Back_Stars *this, fixed_t x, fixed_t y, u8 op, int ii)
 	RECT_FIXED dst = {ox, oy, _dw << FIXED_SHIFT, _dh << FIXED_SHIFT};
 	u8 _a = (u8)this->stat_act3_angle;
 	if (_a)
-		Stage_DrawTexRotate(&this->tex_stat_act3, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTexRotate(&this->tex_stat_act3, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else if (op >= 255)
-		Stage_DrawTex(&this->tex_stat_act3, &src, &dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_stat_act3, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else
-		Stage_DrawTexOpacity(&this->tex_stat_act3, &src, &dst, stage.camera.bzoom, stage.camera.angle, op);
+		Stage_DrawTexOpacity(&this->tex_stat_act3, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, op);
 }
 
 //Dead_Act4 animation and rects
@@ -1427,11 +1427,11 @@ void Stars_Dead_Act4_Draw(Back_Stars *this, fixed_t x, fixed_t y, u8 op, int ii)
 	RECT_FIXED dst = {ox, oy, _dw << FIXED_SHIFT, _dh << FIXED_SHIFT};
 	u8 _a = (u8)this->dead_act4_angle;
 	if (_a)
-		Stage_DrawTexRotate(&this->tex_dead_act4, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTexRotate(&this->tex_dead_act4, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else if (op >= 255)
-		Stage_DrawTex(&this->tex_dead_act4, &src, &dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_dead_act4, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else
-		Stage_DrawTexOpacity(&this->tex_dead_act4, &src, &dst, stage.camera.bzoom, stage.camera.angle, op);
+		Stage_DrawTexOpacity(&this->tex_dead_act4, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, op);
 }
 
 //Obj_Act4 animation and rects
@@ -1485,11 +1485,11 @@ void Stars_Obj_Act4_Draw(Back_Stars *this, fixed_t x, fixed_t y, u8 op, int ii)
 	RECT_FIXED dst = {ox, oy, _dw << FIXED_SHIFT, _dh << FIXED_SHIFT};
 	u8 _a = (u8)this->obj_act4_angle;
 	if (_a)
-		Stage_DrawTexRotate(&this->tex_obj_act4, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTexRotate(&this->tex_obj_act4, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else if (op >= 255)
-		Stage_DrawTex(&this->tex_obj_act4, &src, &dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_obj_act4, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else
-		Stage_DrawTexOpacity(&this->tex_obj_act4, &src, &dst, stage.camera.bzoom, stage.camera.angle, op);
+		Stage_DrawTexOpacity(&this->tex_obj_act4, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, op);
 }
 
 //Rip_Act4 animation and rects
@@ -1546,11 +1546,11 @@ void Stars_Rip_Act4_Draw(Back_Stars *this, fixed_t x, fixed_t y, u8 op, int ii)
 	RECT_FIXED dst = {ox, oy, _dw << FIXED_SHIFT, _dh << FIXED_SHIFT};
 	u8 _a = (u8)this->rip_act4_angle;
 	if (_a)
-		Stage_DrawTexRotate(&this->tex_rip_act4, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTexRotate(&this->tex_rip_act4, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else if (op >= 255)
-		Stage_DrawTex(&this->tex_rip_act4, &src, &dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_rip_act4, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else
-		Stage_DrawTexOpacity(&this->tex_rip_act4, &src, &dst, stage.camera.bzoom, stage.camera.angle, op);
+		Stage_DrawTexOpacity(&this->tex_rip_act4, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, op);
 }
 
 //Stat_Act4 animation and rects
@@ -1598,11 +1598,11 @@ void Stars_Stat_Act4_Draw(Back_Stars *this, fixed_t x, fixed_t y, u8 op, int ii)
 	RECT_FIXED dst = {ox, oy, _dw << FIXED_SHIFT, _dh << FIXED_SHIFT};
 	u8 _a = (u8)this->stat_act4_angle;
 	if (_a)
-		Stage_DrawTexRotate(&this->tex_stat_act4, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTexRotate(&this->tex_stat_act4, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else if (op >= 255)
-		Stage_DrawTex(&this->tex_stat_act4, &src, &dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_stat_act4, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else
-		Stage_DrawTexOpacity(&this->tex_stat_act4, &src, &dst, stage.camera.bzoom, stage.camera.angle, op);
+		Stage_DrawTexOpacity(&this->tex_stat_act4, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, op);
 }
 
 //Strike_Act4 animation and rects
@@ -1649,11 +1649,11 @@ void Stars_Strike_Act4_Draw(Back_Stars *this, fixed_t x, fixed_t y, u8 op, int i
 	RECT_FIXED dst = {ox, oy, _dw << FIXED_SHIFT, _dh << FIXED_SHIFT};
 	u8 _a = (u8)this->strike_act4_angle;
 	if (_a)
-		Stage_DrawTexRotate(&this->tex_strike_act4, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTexRotate(&this->tex_strike_act4, &src, &dst, _a, dst.w >> 1, dst.h >> 1, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else if (op >= 255)
-		Stage_DrawTex(&this->tex_strike_act4, &src, &dst, stage.camera.bzoom, stage.camera.angle);
+		Stage_DrawTex(&this->tex_strike_act4, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 	else
-		Stage_DrawTexOpacity(&this->tex_strike_act4, &src, &dst, stage.camera.bzoom, stage.camera.angle, op);
+		Stage_DrawTexOpacity(&this->tex_strike_act4, &src, &dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, op);
 }
 
 void Back_Stars_DrawBG(StageBack *back)
@@ -1678,9 +1678,9 @@ void Back_Stars_DrawBG(StageBack *back)
 				FIXED_DEC(73,1)
 			};
 			if (_o >= 255)
-				Stage_DrawTex(&this->tex_act1_bg, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+				Stage_DrawTex(&this->tex_act1_bg, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 			else
-				Stage_DrawTexOpacity(&this->tex_act1_bg, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+				Stage_DrawTexOpacity(&this->tex_act1_bg, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 		}
 	}
 	if (this->act == 1)
@@ -1697,9 +1697,9 @@ void Back_Stars_DrawBG(StageBack *back)
 				FIXED_DEC(114,1)
 			};
 			if (_o >= 255)
-				Stage_DrawTex(&this->tex_act1_floor, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+				Stage_DrawTex(&this->tex_act1_floor, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 			else
-				Stage_DrawTexOpacity(&this->tex_act1_floor, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+				Stage_DrawTexOpacity(&this->tex_act1_floor, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 		}
 	}
 	if (this->act == 1)
@@ -1714,9 +1714,9 @@ void Back_Stars_DrawBG(StageBack *back)
 				FIXED_DEC(98,1)
 			};
 			if (_o >= 255)
-				Stage_DrawTex(&this->tex_act1_blend, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+				Stage_DrawTex(&this->tex_act1_blend, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 			else
-				Stage_DrawTexOpacity(&this->tex_act1_blend, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+				Stage_DrawTexOpacity(&this->tex_act1_blend, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 		}
 	}
 	if (this->act == 1)
@@ -1733,9 +1733,9 @@ void Back_Stars_DrawBG(StageBack *back)
 				FIXED_DEC(149,1)
 			};
 			if (_o >= 255)
-				Stage_DrawTex(&this->tex_act1_sky, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+				Stage_DrawTex(&this->tex_act1_sky, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 			else
-				Stage_DrawTexOpacity(&this->tex_act1_sky, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+				Stage_DrawTexOpacity(&this->tex_act1_sky, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 		}
 	}
 	if (this->act == 1)
@@ -1752,9 +1752,9 @@ void Back_Stars_DrawBG(StageBack *back)
 				FIXED_DEC(120,1)
 			};
 			if (_o >= 255)
-				Stage_DrawTex(&this->tex_act1_sl, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+				Stage_DrawTex(&this->tex_act1_sl, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 			else
-				Stage_DrawTexOpacity(&this->tex_act1_sl, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+				Stage_DrawTexOpacity(&this->tex_act1_sl, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 		}
 	}
 	if (this->act == 2)
@@ -1771,9 +1771,9 @@ void Back_Stars_DrawBG(StageBack *back)
 				FIXED_DEC(41,1)
 			};
 			if (_o >= 255)
-				Stage_DrawTex(&this->tex_act2_blend, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+				Stage_DrawTex(&this->tex_act2_blend, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 			else
-				Stage_DrawTexOpacity(&this->tex_act2_blend, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+				Stage_DrawTexOpacity(&this->tex_act2_blend, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 		}
 	}
 	if (this->act == 2)
@@ -1790,9 +1790,9 @@ void Back_Stars_DrawBG(StageBack *back)
 				FIXED_DEC(76,1)
 			};
 			if (_o >= 255)
-				Stage_DrawTex(&this->tex_act2_close, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+				Stage_DrawTex(&this->tex_act2_close, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 			else
-				Stage_DrawTexOpacity(&this->tex_act2_close, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+				Stage_DrawTexOpacity(&this->tex_act2_close, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 		}
 	}
 	if (this->act == 2)
@@ -1809,9 +1809,9 @@ void Back_Stars_DrawBG(StageBack *back)
 				FIXED_DEC(33,1)
 			};
 			if (_o >= 255)
-				Stage_DrawTex(&this->tex_act2_far, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+				Stage_DrawTex(&this->tex_act2_far, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 			else
-				Stage_DrawTexOpacity(&this->tex_act2_far, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+				Stage_DrawTexOpacity(&this->tex_act2_far, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 		}
 	}
 	if (this->act == 2)
@@ -1828,9 +1828,9 @@ void Back_Stars_DrawBG(StageBack *back)
 				FIXED_DEC(56,1)
 			};
 			if (_o >= 255)
-				Stage_DrawTex(&this->tex_act2_pipem, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+				Stage_DrawTex(&this->tex_act2_pipem, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 			else
-				Stage_DrawTexOpacity(&this->tex_act2_pipem, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+				Stage_DrawTexOpacity(&this->tex_act2_pipem, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 		}
 	}
 	if (this->act == 2)
@@ -1847,9 +1847,9 @@ void Back_Stars_DrawBG(StageBack *back)
 				FIXED_DEC(51,1)
 			};
 			if (_o >= 255)
-				Stage_DrawTex(&this->tex_act2_pipelr, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+				Stage_DrawTex(&this->tex_act2_pipelr, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 			else
-				Stage_DrawTexOpacity(&this->tex_act2_pipelr, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+				Stage_DrawTexOpacity(&this->tex_act2_pipelr, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 		}
 	}
 	if (this->act == 2)
@@ -1866,9 +1866,9 @@ void Back_Stars_DrawBG(StageBack *back)
 				FIXED_DEC(108,1)
 			};
 			if (_o >= 255)
-				Stage_DrawTex(&this->tex_act2_scroll, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+				Stage_DrawTex(&this->tex_act2_scroll, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 			else
-				Stage_DrawTexOpacity(&this->tex_act2_scroll, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+				Stage_DrawTexOpacity(&this->tex_act2_scroll, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 		}
 	}
 	if (this->act == 3)
@@ -1883,9 +1883,9 @@ void Back_Stars_DrawBG(StageBack *back)
 				FIXED_DEC(107,1)
 			};
 			if (_o >= 255)
-				Stage_DrawTex(&this->tex_act3_pipe, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+				Stage_DrawTex(&this->tex_act3_pipe, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 			else
-				Stage_DrawTexOpacity(&this->tex_act3_pipe, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+				Stage_DrawTexOpacity(&this->tex_act3_pipe, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 		}
 	}
 	if (this->act == 3)
@@ -1902,9 +1902,9 @@ void Back_Stars_DrawBG(StageBack *back)
 				FIXED_DEC(166,1)
 			};
 			if (_o >= 255)
-				Stage_DrawTex(&this->tex_act3_arm, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+				Stage_DrawTex(&this->tex_act3_arm, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 			else
-				Stage_DrawTexOpacity(&this->tex_act3_arm, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+				Stage_DrawTexOpacity(&this->tex_act3_arm, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 		}
 	}
 	if (this->act == 3)
@@ -1921,9 +1921,9 @@ void Back_Stars_DrawBG(StageBack *back)
 				FIXED_DEC(122,1)
 			};
 			if (_o >= 255)
-				Stage_DrawTex(&this->tex_act3_spot, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+				Stage_DrawTex(&this->tex_act3_spot, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 			else
-				Stage_DrawTexOpacity(&this->tex_act3_spot, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+				Stage_DrawTexOpacity(&this->tex_act3_spot, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 		}
 	}
 	if (this->act == 4)
@@ -1938,9 +1938,9 @@ void Back_Stars_DrawBG(StageBack *back)
 				FIXED_DEC(9,1)
 			};
 			if (_o >= 255)
-				Stage_DrawTex(&this->tex_act4_go, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+				Stage_DrawTex(&this->tex_act4_go, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 			else
-				Stage_DrawTexOpacity(&this->tex_act4_go, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+				Stage_DrawTexOpacity(&this->tex_act4_go, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 		}
 	}
 	if (this->act == 4)
@@ -1955,9 +1955,9 @@ void Back_Stars_DrawBG(StageBack *back)
 				FIXED_DEC(59,1)
 			};
 			if (_o >= 255)
-				Stage_DrawTex(&this->tex_act4_pipe, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+				Stage_DrawTex(&this->tex_act4_pipe, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 			else
-				Stage_DrawTexOpacity(&this->tex_act4_pipe, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+				Stage_DrawTexOpacity(&this->tex_act4_pipe, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 		}
 	}
 	if (this->act == 4)
@@ -1974,9 +1974,9 @@ void Back_Stars_DrawBG(StageBack *back)
 				FIXED_DEC(142,1)
 			};
 			if (_o >= 255)
-				Stage_DrawTex(&this->tex_act4_mem, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+				Stage_DrawTex(&this->tex_act4_mem, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 			else
-				Stage_DrawTexOpacity(&this->tex_act4_mem, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+				Stage_DrawTexOpacity(&this->tex_act4_mem, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 		}
 	}
 	if (this->act == 4)
@@ -1991,9 +1991,9 @@ void Back_Stars_DrawBG(StageBack *back)
 				FIXED_DEC(142,1)
 			};
 			if (_o >= 255)
-				Stage_DrawTex(&this->tex_act4_exe, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+				Stage_DrawTex(&this->tex_act4_exe, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 			else
-				Stage_DrawTexOpacity(&this->tex_act4_exe, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+				Stage_DrawTexOpacity(&this->tex_act4_exe, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 		}
 	}
 	if (this->act == 4)
@@ -2010,9 +2010,9 @@ void Back_Stars_DrawBG(StageBack *back)
 				FIXED_DEC(91,1)
 			};
 			if (_o >= 255)
-				Stage_DrawTex(&this->tex_act4_light, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+				Stage_DrawTex(&this->tex_act4_light, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 			else
-				Stage_DrawTexOpacity(&this->tex_act4_light, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+				Stage_DrawTexOpacity(&this->tex_act4_light, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 		}
 	}
 	if (this->act == 2)
@@ -2029,9 +2029,9 @@ void Back_Stars_DrawBG(StageBack *back)
 				FIXED_DEC(267,1)
 			};
 			if (_o >= 255)
-				Stage_DrawTex(&this->tex_act2_act2_scroll1, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+				Stage_DrawTex(&this->tex_act2_act2_scroll1, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 			else
-				Stage_DrawTexOpacity(&this->tex_act2_act2_scroll1, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+				Stage_DrawTexOpacity(&this->tex_act2_act2_scroll1, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 		}
 	}
 	if (this->act == 1)
@@ -2261,9 +2261,9 @@ void Back_Stars_DrawFG(StageBack *back)
 				FIXED_DEC(43,1)
 			};
 			if (_o >= 255)
-				Stage_DrawTex(&this->tex_act1_fg, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+				Stage_DrawTex(&this->tex_act1_fg, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 			else
-				Stage_DrawTexOpacity(&this->tex_act1_fg, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+				Stage_DrawTexOpacity(&this->tex_act1_fg, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 		}
 	}
 }
@@ -2290,9 +2290,9 @@ void Back_Stars_DrawHUD(StageBack *back)
 					FIXED_DEC(91,1)
 				};
 				if (_o >= 255)
-					Stage_DrawTex(&this->tex_act1_p1, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+					Stage_DrawTex(&this->tex_act1_p1, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 				else
-					Stage_DrawTexOpacity(&this->tex_act1_p1, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+					Stage_DrawTexOpacity(&this->tex_act1_p1, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 			}
 		}
 	}
@@ -2310,9 +2310,9 @@ void Back_Stars_DrawHUD(StageBack *back)
 					FIXED_DEC(91,1)
 				};
 				if (_o >= 255)
-					Stage_DrawTex(&this->tex_act2_p2, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+					Stage_DrawTex(&this->tex_act2_p2, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 				else
-					Stage_DrawTexOpacity(&this->tex_act2_p2, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+					Stage_DrawTexOpacity(&this->tex_act2_p2, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 			}
 		}
 	}
@@ -2330,9 +2330,9 @@ void Back_Stars_DrawHUD(StageBack *back)
 					FIXED_DEC(91,1)
 				};
 				if (_o >= 255)
-					Stage_DrawTex(&this->tex_act3_p3, &_src, &_dst, stage.camera.bzoom, stage.camera.angle);
+					Stage_DrawTex(&this->tex_act3_p3, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
 				else
-					Stage_DrawTexOpacity(&this->tex_act3_p3, &_src, &_dst, stage.camera.bzoom, stage.camera.angle, _o);
+					Stage_DrawTexOpacity(&this->tex_act3_p3, &_src, &_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle, _o);
 			}
 		}
 	}
@@ -2345,7 +2345,7 @@ void Back_Stars_DrawHUD(StageBack *back)
 			this->icon_y[0] - FIXED_DEC(18,1),
 			FIXED_DEC(36,1),
 			FIXED_DEC(36,1)};
-		Stage_DrawTex(&stage.tex_hud1, &_isrc0, &_idst0, FIXED_MUL(stage.bump, stage.sbump), stage.camera.hudangle);
+		Stage_DrawTex(&stage.tex_hud1, &_isrc0, &_idst0, FIXED_MUL(stage.bump, stage.sbump), FIXED_DEC(100,100), stage.camera.hudangle);
 	}
 	if (this->icon_vis[1])
 	{
@@ -2354,7 +2354,7 @@ void Back_Stars_DrawHUD(StageBack *back)
 			this->icon_y[1] - FIXED_DEC(18,1),
 			FIXED_DEC(36,1),
 			FIXED_DEC(36,1)};
-		Stage_DrawTex(&stage.tex_hud1, &_isrc1, &_idst1, FIXED_MUL(stage.bump, stage.sbump), stage.camera.hudangle);
+		Stage_DrawTex(&stage.tex_hud1, &_isrc1, &_idst1, FIXED_MUL(stage.bump, stage.sbump), FIXED_DEC(100,100), stage.camera.hudangle);
 	}
 	if (this->icon_vis[2])
 	{
@@ -2363,7 +2363,7 @@ void Back_Stars_DrawHUD(StageBack *back)
 			this->icon_y[2] - FIXED_DEC(16,1),
 			FIXED_DEC(32,1),
 			FIXED_DEC(32,1)};
-		Stage_DrawTex(&stage.tex_hud1, &_isrc2, &_idst2, FIXED_MUL(stage.bump, stage.sbump), stage.camera.hudangle);
+		Stage_DrawTex(&stage.tex_hud1, &_isrc2, &_idst2, FIXED_MUL(stage.bump, stage.sbump), FIXED_DEC(100,100), stage.camera.hudangle);
 	}
 	if (this->icon_vis[3])
 	{
@@ -2372,7 +2372,7 @@ void Back_Stars_DrawHUD(StageBack *back)
 			this->icon_y[3] - FIXED_DEC(16,1),
 			FIXED_DEC(32,1),
 			FIXED_DEC(32,1)};
-		Stage_DrawTex(&stage.tex_hud1, &_isrc3, &_idst3, FIXED_MUL(stage.bump, stage.sbump), stage.camera.hudangle);
+		Stage_DrawTex(&stage.tex_hud1, &_isrc3, &_idst3, FIXED_MUL(stage.bump, stage.sbump), FIXED_DEC(100,100), stage.camera.hudangle);
 	}
 	if (this->icon_vis[4])
 	{
@@ -2381,7 +2381,7 @@ void Back_Stars_DrawHUD(StageBack *back)
 			this->icon_y[4] - FIXED_DEC(16,1),
 			FIXED_DEC(32,1),
 			FIXED_DEC(32,1)};
-		Stage_DrawTex(&stage.tex_hud1, &_isrc4, &_idst4, FIXED_MUL(stage.bump, stage.sbump), stage.camera.hudangle);
+		Stage_DrawTex(&stage.tex_hud1, &_isrc4, &_idst4, FIXED_MUL(stage.bump, stage.sbump), FIXED_DEC(100,100), stage.camera.hudangle);
 	}
 
 	//Overlays (fullscreen covers + flash)
@@ -3439,3 +3439,4 @@ StageBack *Back_Stars_New(void)
 	
 	return (StageBack*)this;
 }
+
