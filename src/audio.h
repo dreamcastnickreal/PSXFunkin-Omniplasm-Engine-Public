@@ -39,7 +39,8 @@ typedef enum
 {
 	XA_Menu3,   //MENU3.XA
 	XA_Mod2A,   //MOD2A.XA
-
+	XA_Mod2B,   //MOD2B.XA
+	
 	XA_Max3,
 } XA_File3;
 
@@ -110,6 +111,8 @@ typedef enum
 	//MOD2A.XA
 	XA_Applecore, //Applecore
 	XA_Frustration, //Frustration
+	//MOD2A.XA
+	XA_Song342, //Song342
 
 	XA_TrackMax3,
 } XA_Track3;

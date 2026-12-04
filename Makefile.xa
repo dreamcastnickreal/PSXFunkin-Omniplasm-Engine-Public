@@ -15,6 +15,7 @@ all: \
   iso/music/mod1d.xa \
   iso/music/mod1e.xa \
   iso/music/mod2a.xa \
+  iso/music/mod2b.xa \
   iso/music/aethos1.xa \
   iso/music/aethos2.xa \
   iso/music/aethos3.xa \
@@ -57,6 +58,8 @@ iso/music/mod1d.xa: iso/music/unbeatable/Inst.xa iso/music/unbeatable/Vocals.xa 
 iso/music/mod1e.xa: iso/music/ticking/Inst.xa iso/music/ticking/Voices.xa iso/music/cuberoot/Inst.xa iso/music/cuberoot/Voices.xa 
 
 iso/music/mod2a.xa: iso/music/applecore/Inst.xa iso/music/applecore/Voices.xa iso/music/frustration/Inst.xa iso/music/frustration/Voices.xa
+
+iso/music/mod2b.xa: iso/music/song342/Inst.xa iso/music/song342/Voices.xa
 
 iso/music/aethos1.xa: iso/music/aethos/Inst.xa iso/music/aethos/Voices.xa iso/music/rotten-smoothie/Inst.xa iso/music/rotten-smoothie/Voices.xa
 

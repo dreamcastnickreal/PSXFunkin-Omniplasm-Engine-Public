@@ -1,0 +1,70 @@
+{
+  "format": "psxfunkin-arc-input-v1",
+  "archive": "main",
+  "character": "Javier",
+  "entries": [
+    {
+      "sheet": "javier0",
+      "png": "javier0.png",
+      "tim": "javier0.tim",
+      "metadata": "javier0.png.txt",
+      "source_group": "Left"
+    },
+    {
+      "sheet": "javier1",
+      "png": "javier1.png",
+      "tim": "javier1.tim",
+      "metadata": "javier1.png.txt",
+      "source_group": "Left"
+    },
+    {
+      "sheet": "javier2",
+      "png": "javier2.png",
+      "tim": "javier2.tim",
+      "metadata": "javier2.png.txt",
+      "source_group": "Left"
+    },
+    {
+      "sheet": "javier3",
+      "png": "javier3.png",
+      "tim": "javier3.tim",
+      "metadata": "javier3.png.txt",
+      "source_group": "Down"
+    },
+    {
+      "sheet": "javier4",
+      "png": "javier4.png",
+      "tim": "javier4.tim",
+      "metadata": "javier4.png.txt",
+      "source_group": "Up"
+    },
+    {
+      "sheet": "javier5",
+      "png": "javier5.png",
+      "tim": "javier5.tim",
+      "metadata": "javier5.png.txt",
+      "source_group": "Up"
+    },
+    {
+      "sheet": "javier6",
+      "png": "javier6.png",
+      "tim": "javier6.tim",
+      "metadata": "javier6.png.txt",
+      "source_group": "Right"
+    },
+    {
+      "sheet": "javier7",
+      "png": "javier7.png",
+      "tim": "javier7.tim",
+      "metadata": "javier7.png.txt",
+      "source_group": "Idle"
+    },
+    {
+      "sheet": "javier8",
+      "png": "javier8.png",
+      "tim": "javier8.tim",
+      "metadata": "javier8.png.txt",
+      "source_group": "Idle"
+    }
+  ]
+}

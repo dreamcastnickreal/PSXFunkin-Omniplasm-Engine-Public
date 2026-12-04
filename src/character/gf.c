@@ -30,6 +30,7 @@ enum
 	GF_ArcMain_GF7,
 	GF_ArcMain_GF8,
 	GF_ArcMain_GF9,
+	GF_ArcMain_GF10,
 	
 	GF_ArcScene_0, //tut0
 	GF_ArcScene_1, //tut1
@@ -110,35 +111,55 @@ static const CharFrame char_gf_frame[] = {
 	{GF_ArcMain_GF9,{77,0,81,105},{41,76}}, //39 hair blow end 8
 	{GF_ArcMain_GF9,{158,0,80,105},{41,76}}, //40 hair blow end 9
 	
-	{GF_ArcScene_0, {  0,   0,  75, 102}, { 39,  71}}, //41 left 1
-	{GF_ArcScene_0, { 76,   0,  77, 103}, { 41,  72}}, //42 left 2
+	{GF_ArcMain_GF10, { 17,  11,  77,  98}, { 35,  72}}, //41 fear 1
+	{GF_ArcMain_GF10, {142,  10,  77,  97}, { 35,  71}}, //42 fear 2
+	{GF_ArcMain_GF10, { 17, 119,  77,  97}, { 35,  71}}, //43 fear 3
+	{GF_ArcMain_GF10, {142, 118,  77,  98}, { 35,  72}}, //44 fear 4
 	
-	{GF_ArcScene_0, {154,   0,  79, 102}, { 37,  71}}, //43 down 1
-	{GF_ArcScene_0, {  0, 103,  78, 104}, { 37,  72}}, //44 down 2
+	{GF_ArcScene_0, {  0,   0,  75, 102}, { 39,  71}}, //45 left 1
+	{GF_ArcScene_0, { 76,   0,  77, 103}, { 41,  72}}, //46 left 2
 	
-	{GF_ArcScene_0, { 79, 104,  79, 108}, { 39,  78}}, //45 up 1
-	{GF_ArcScene_0, {159, 104,  79, 109}, { 39,  78}}, //46 up 2
+	{GF_ArcScene_0, {154,   0,  79, 102}, { 37,  71}}, //47 down 1
+	{GF_ArcScene_0, {  0, 103,  78, 104}, { 37,  72}}, //48 down 2
 	
-	{GF_ArcScene_1, {  0,   0,  81, 102}, { 41,  71}}, //47 right 1
-	{GF_ArcScene_1, { 81,   0,  76, 103}, { 36,  72}}, //48 right 2
+	{GF_ArcScene_0, { 79, 104,  79, 108}, { 39,  78}}, //49 up 1
+	{GF_ArcScene_0, {159, 104,  79, 109}, { 39,  78}}, //50 up 2
 	
-	{GF_ArcScene_1, {158,   0,  75, 108}, { 36,  78}}, //49 cheer 1
-	{GF_ArcScene_1, {  0, 103,  77, 107}, { 37,  77}}, //50 cheer 2
+	{GF_ArcScene_1, {  0,   0,  81, 102}, { 41,  71}}, //51 right 1
+	{GF_ArcScene_1, { 81,   0,  76, 103}, { 36,  72}}, //52 right 2
+	
+	{GF_ArcScene_1, {158,   0,  75, 108}, { 36,  78}}, //53 cheer 1
+	{GF_ArcScene_1, {  0, 103,  77, 107}, { 37,  77}}, //54 cheer 2
 };
 
 static const Animation char_gf_anim[CharAnim_Max] = {
 	{0, (const u8[]){ASCR_CHGANI, CharAnim_LeftAlt}},                        //CharAnim_Idle
-	{2, (const u8[]){41, 42, ASCR_BACK, 1}},                                 //CharAnim_Left
+	{2, (const u8[]){45, 46, ASCR_BACK, 1}},                                 //CharAnim_Left
 	{1, (const u8[]){ 0,  0,  1,  1,  2,  2,  3,  4,  4,  5, ASCR_BACK, 1}}, //CharAnim_LeftAlt
-	{2, (const u8[]){43, 44, ASCR_BACK, 1}},                                 //CharAnim_Down
+	{2, (const u8[]){47, 48, ASCR_BACK, 1}},                                 //CharAnim_Down
 	{1, (const u8[]){12, 13, 14, 15, 16, ASCR_REPEAT}},                      //CharAnim_DownAlt
-	{2, (const u8[]){45, 46, ASCR_BACK, 1}},                                 //CharAnim_Up
-	{2, (const u8[]){49, 50, ASCR_BACK, 1}},                                 //CharAnim_UpAlt
-	{2, (const u8[]){47, 48, ASCR_BACK, 1}},                                 //CharAnim_Right
+	{2, (const u8[]){49, 50, ASCR_BACK, 1}},                                 //CharAnim_Up
+	{2, (const u8[]){53, 54, ASCR_BACK, 1}},                                 //CharAnim_UpAlt
+	{2, (const u8[]){51, 52, ASCR_BACK, 1}},                                 //CharAnim_Right
 	{1, (const u8[]){ 6,  6,  7,  7,  8,  8,  9, 10, 10, 11, ASCR_BACK, 1}}, //CharAnim_RightAlt
 	{1, (const u8[]){17, 18, 19, 20, 21, 22, ASCR_LOOP}},       //CharAnim_UnGrow
 	{1, (const u8[]){31, 32, 33, 34, 35, 36, 37, 38, 39, 40, ASCR_CHGANI, CharAnim_Idle}},       //CharAnim_UnShrink
-	{0, (const u8[]){ASCR_CHGANI, CharAnim_Idle}},       //CharAnim_Sing
+	{1, (const u8[]){41, 42, 43, 44, ASCR_LOOP}},       //CharAnim_Sing
+};
+
+static const Animation char_fear_anim[CharAnim_Max] = {
+	{1, (const u8[]){41, 42, 43, 44, ASCR_LOOP}},                            //CharAnim_Idle
+	{2, (const u8[]){45, 46, ASCR_BACK, 1}},                                 //CharAnim_Left
+	{1, (const u8[]){41, 42, 43, 44, ASCR_LOOP}},                            //CharAnim_LeftAlt
+	{2, (const u8[]){47, 48, ASCR_BACK, 1}},                                 //CharAnim_Down
+	{1, (const u8[]){41, 42, 43, 44, ASCR_LOOP}},                            //CharAnim_DownAlt
+	{2, (const u8[]){49, 50, ASCR_BACK, 1}},                                 //CharAnim_Up
+	{2, (const u8[]){53, 54, ASCR_BACK, 1}},                                 //CharAnim_UpAlt
+	{2, (const u8[]){51, 52, ASCR_BACK, 1}},                                 //CharAnim_Right
+	{1, (const u8[]){41, 42, 43, 44, ASCR_LOOP}},                            //CharAnim_RightAlt
+	{1, (const u8[]){17, 18, 19, 20, 21, 22, ASCR_LOOP}},       			 //CharAnim_UnGrow
+	{1, (const u8[]){31, 32, 33, 34, 35, 36, 37, 38, 39, 40, ASCR_CHGANI, CharAnim_Idle}}, //CharAnim_UnShrink
+	{1, (const u8[]){41, 42, 43, 44, ASCR_LOOP}},       					 //CharAnim_Sing
 };
 
 //GF character functions
@@ -235,6 +256,19 @@ void Char_GF_Tick(Character *character)
 			Speaker_Bump(&this->speaker);
 		}
 	}
+	
+	if (stage.stage_id == StageId_5_3)
+	{
+		switch(stage.song_step)
+		{
+			case 0:
+				Animatable_Init(&this->character.animatable, char_gf_anim);
+				break;
+			case 512:
+				Animatable_Init(&this->character.animatable, char_fear_anim);
+				break;
+		}
+	}
 
 	//Get parallax
 	fixed_t parallax;
@@ -317,6 +351,7 @@ Character *Char_GF_New(fixed_t x, fixed_t y, fixed_t scale)
 			"gf7.tim", //GF_ArcMain_GF7
 			"gf8.tim", //GF_ArcMain_GF8
 			"gf9.tim", //GF_ArcMain_GF9
+			"gf10.tim", //GF_ArcMain_GF10
 			NULL
 		};
 		IO_Data *arc_ptr = this->arc_ptr;

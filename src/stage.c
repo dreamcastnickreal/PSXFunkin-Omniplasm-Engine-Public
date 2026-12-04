@@ -84,7 +84,7 @@ static u8 (*note_anims)[3];
 boolean noteshake;
 int bgx = 256;
 
-static u32 Sounds[7];
+static u32 Sounds[8];
 
 #define STAGE_DEF_FIRST StageId_1_1
 #define STAGE_DEF_COUNT StageId_Temp
@@ -126,7 +126,10 @@ static u32 Sounds[7];
 
 #if defined(DISC3_ONLY) || !defined(DISC1_ONLY) && !defined(DISC2_ONLY) && !defined(DISC4_ONLY)
 // Disc 3 exclusives
+#include "character/javier.h"
 #include "character/gabf.h"
+
+#include "stage/hill.h"
 #endif
 
 #if defined(DISC4_ONLY) || !defined(DISC1_ONLY) && !defined(DISC2_ONLY) && !defined(DISC3_ONLY)
@@ -156,7 +159,7 @@ static u32 Sounds[7];
 #elif defined(DISC3_ONLY)
 #define STAGE_DEF_FIRST StageId_5_1
 #define STAGE_DEF_BASE StageId_5_1
-#define STAGE_DEF_COUNT 2
+#define STAGE_DEF_COUNT 3
 #elif defined(DISC4_ONLY)
 #define STAGE_DEF_FIRST StageId_6_1
 #define STAGE_DEF_BASE StageId_6_1
@@ -203,7 +206,7 @@ static const StageDef *Stage_GetDef(StageId id)
 		return &stage_defs[0];
 	return &stage_defs[id - StageId_4_1];
 #elif defined(DISC3_ONLY)
-	if (id < StageId_5_1 || id > StageId_5_2)
+	if (id < StageId_5_1 || id > StageId_5_3)
 		return &stage_defs[0];
 	return &stage_defs[id - StageId_5_1];
 #elif defined(DISC4_ONLY)
@@ -258,6 +261,7 @@ static const CharMapEntry char_map[] =
 	#if defined(DISC3_ONLY) || !defined(DISC1_ONLY) && !defined(DISC2_ONLY) && !defined(DISC4_ONLY)
 	// Disc 2 exclusives
 	{"gabf",      Char_GABF_New},
+	{"javier",      Char_Javier_New},
 	#endif
 	
 	#if defined(DISC4_ONLY) || !defined(DISC1_ONLY) && !defined(DISC2_ONLY) && !defined(DISC3_ONLY)
@@ -336,6 +340,10 @@ static const BackMapEntry back_map[] =
 	#if defined(DISC2_ONLY) || !defined(DISC1_ONLY) && !defined(DISC3_ONLY) && !defined(DISC4_ONLY)
 	// Disc 2 exclusives (stars unused: all disc-2 songs use Dummy/Trio)
 	{"trio",     Back_Trio_New},
+	#endif
+	#if defined(DISC3_ONLY) || !defined(DISC1_ONLY) && !defined(DISC2_ONLY) && !defined(DISC4_ONLY)
+	// Disc 2 exclusives (stars unused: all disc-2 songs use Dummy/Trio)
+	{"hill",     Back_Hill_New},
 	#endif
 	#if defined(DISC4_ONLY) || !defined(DISC1_ONLY) && !defined(DISC2_ONLY) && !defined(DISC3_ONLY)
 	// Disc 4 exclusives
@@ -714,12 +722,12 @@ static void Stage_DrawStartScreen(void)
 	fx = stage.camera.x;
 	fy = stage.camera.y;
 
-	RECT text_src = {0, 0, 127, 47};
+	RECT text_src = {0, 0, 128, 48};
 	RECT_FIXED text_dst = {
 		FIXED_DEC(bgx,1) - fx,
-		FIXED_DEC(-64,1) - fy,
+		FIXED_DEC(-32,1) - fy,
 		FIXED_DEC(256,1) + FIXED_DEC(SCREEN_WIDEOADD,1),
-		FIXED_DEC(94,1)
+		FIXED_DEC(96,1)
 	};
 
 	Stage_DrawTex(&stage.tex_strscr, &text_src, &text_dst, stage.camera.bzoom, FIXED_DEC(100,100), stage.camera.angle);
@@ -730,7 +738,7 @@ static void Stage_DrawStartScreen(void)
 	RECT logo_src = {0, 48, 128, 94};
 	RECT_FIXED logo_dst = {
 		FIXED_DEC(-64,1) - FIXED_DEC(SCREEN_WIDEOADD,2) - fx,
-		FIXED_DEC(-64,1) - fy,
+		FIXED_DEC(-32,1) - fy,
 		FIXED_DEC(128,1) + FIXED_DEC(SCREEN_WIDEOADD,1),
 		FIXED_DEC(94,1)
 	};
@@ -745,14 +753,14 @@ static void Stage_DrawStartScreen(void)
 
 	if (stage.song_step == -30)
 	{
-		bgx = 192;
+		bgx = 256;
 	}
 	if (stage.song_step >= -22)
 	{
 		bgx -= 16;
 
-		if (bgx <= -192)
-			bgx = -192;
+		if (bgx <= -128)
+			bgx = -128;
 	}
 }
 
@@ -1554,7 +1562,7 @@ void Stage_DrawTexColOpacity(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *ds
 
 void Stage_SetDrawClipped(boolean enabled)
 {
-	stage_draw_clipped = enabled && (stage.stage_id == StageId_Max);
+	stage_draw_clipped = enabled && (stage.stage_id == StageId_5_3);
 }
 
 void Stage_DrawTexCol_FlipX(Gfx_Tex *tex, const RECT *src, const RECT_FIXED *dst, fixed_t zoom, fixed_t scale, fixed_t rotation, u8 cr, u8 cg, u8 cb)
@@ -3636,7 +3644,7 @@ static void Stage_TimerGetLength(void)
 	{
 		currentDisc = 2;
 	}
-	if (stage.stage_id >= StageId_5_1 && stage.stage_id <= StageId_5_2)
+	if (stage.stage_id >= StageId_5_1 && stage.stage_id <= StageId_5_3)
 	{
 		currentDisc = 3;
 	}
@@ -3958,6 +3966,7 @@ static void Stage_GetWeekSongFromId(StageId id, int *week, int *song)
 		// Week 5
 		case StageId_5_1: *week = 5; *song = 1; break;
 		case StageId_5_2: *week = 5; *song = 2; break;
+		case StageId_5_3: *week = 5; *song = 3; break;
 		
 		// Week 6
 		case StageId_6_1: *week = 6; *song = 1; break;
@@ -4416,10 +4425,16 @@ static void Stage_LoadSFX(void)
 	Sounds[3] = Audio_LoadVAGData(data, file.size);
 	Mem_Free(data);
 
-	//Load SFX
+	//Load HITSTAT.VAG
 	IO_FindFile(&file, "\\SOUNDS\\HITSTAT.VAG;1");
 	data = IO_ReadFile(&file);
 	Sounds[4] = Audio_LoadVAGData(data, file.size);
+	Mem_Free(data);
+	
+	//Load SCRIMER.VAG
+	IO_FindFile(&file, "\\SOUNDS\\SCRIMER.VAG;1");
+	data = IO_ReadFile(&file);
+	Sounds[5] = Audio_LoadVAGData(data, file.size);
 	Mem_Free(data);
 	//Death SFX live in each player character's own bank (see
 	//Character_LoadVagSound), not in the stage's Sounds
@@ -4457,7 +4472,7 @@ static void Stage_LoadMusic(void)
 	{
 		Audio_SeekXA_TrackDisc2(stage.stage_def->music_track, stage.audio_start_pos);
 	}
-	if (stage.stage_id >= StageId_5_1 && stage.stage_id <= StageId_5_2)
+	if (stage.stage_id >= StageId_5_1 && stage.stage_id <= StageId_5_3)
 	{
 		Audio_SeekXA_TrackDisc3(stage.stage_def->music_track, stage.audio_start_pos);
 	}
@@ -4936,7 +4951,7 @@ void Stage_Load(StageId id, StageDiff difficulty, boolean story)
 	// Persist music/flow state for this song
 	if (id >= StageId_1_1 && id <= StageId_3_3) stage.music_disc_active = 1; else
 	if (id >= StageId_4_1 && id <= StageId_4_10) stage.music_disc_active = 2; else
-	if (id >= StageId_5_1 && id <= StageId_5_2) stage.music_disc_active = 3; else
+	if (id >= StageId_5_1 && id <= StageId_5_3) stage.music_disc_active = 3; else
 	if (id >= StageId_6_1 && id <= StageId_6_6) stage.music_disc_active = 4;
 	stage.music_track_active = stage.stage_def->music_track;
 	stage.music_channel_active = stage.stage_def->music_channel;
@@ -4981,7 +4996,14 @@ void Stage_Load(StageId id, StageDiff difficulty, boolean story)
 	if (stage.stage_def->tim)
 	{
 		stage.startscreen = 512;
-		Gfx_LoadTex(&stage.tex_strscr, IO_Read("\\STAGE\\PHASE3.TIM;1"), GFX_LOADTEX_FREE);
+		if (stage.stage_id == StageId_4_6)
+		{
+			Gfx_LoadTex(&stage.tex_strscr, IO_Read("\\STAGE\\PHASE3.TIM;1"), GFX_LOADTEX_FREE);
+		}
+		if (stage.stage_id == StageId_5_3)
+		{
+			Gfx_LoadTex(&stage.tex_strscr, IO_Read("\\STAGE\\SONG342.TIM;1"), GFX_LOADTEX_FREE);
+		}
 	}
 	if (stage.stage_id >= StageId_1_1 && stage.stage_id <= StageId_4_8)
 	{
@@ -4993,6 +5015,12 @@ void Stage_Load(StageId id, StageDiff difficulty, boolean story)
 	{
 		Gfx_LoadTex(&stage.tex_hud0, IO_Read("\\STAGE\\HUD0.TIM;1"), GFX_LOADTEX_FREE);
 		Gfx_LoadTex(&stage.tex_hud1, IO_Read("\\STAGE\\GRID2.TIM;1"), GFX_LOADTEX_FREE);
+		Gfx_LoadTex(&stage.tex_hude, IO_Read("\\STAGE\\HUDE.TIM;1"), GFX_LOADTEX_FREE);
+	}
+	else if (stage.stage_id == StageId_5_3)
+	{
+		Gfx_LoadTex(&stage.tex_hud0, IO_Read("\\STAGE\\HUD0.TIM;1"), GFX_LOADTEX_FREE);
+		Gfx_LoadTex(&stage.tex_hud1, IO_Read("\\STAGE\\GRID3.TIM;1"), GFX_LOADTEX_FREE);
 		Gfx_LoadTex(&stage.tex_hude, IO_Read("\\STAGE\\HUDE.TIM;1"), GFX_LOADTEX_FREE);
 	}
 	else if (stage.stage_id == StageId_6_1)
@@ -5615,6 +5643,15 @@ void Stage_Tick(void)
 						stage.flash -= FIXED_MUL(stage.flashspd, timer_dt);
 				}
 			}
+			
+			// StageId_5_3: color everything pitch blue at steps 508 -> 512.
+			// Fullscreen overlay on top of stage elements, characters (javier/bf/gf)
+			// and HUD so all are pitch blue for the duration.
+			if (stage.stage_id == StageId_5_3 && stage.song_step >= 508 && stage.song_step <= 512)
+			{
+				RECT blue_src = {0, 0, SCREEN_WIDTH, SCREEN_HEIGHT};
+				Gfx_BlendRect(&blue_src, 0, 0, 255, 0); // pitch blue
+			}
 
 			if (stage.stage_id == StageId_Max)
 			{
@@ -5972,8 +6009,32 @@ void Stage_Tick(void)
 					pad_state.press = 0;
 				}
 			}
-
-			if (stage.stage_id == StageId_6_2)
+			
+			if (stage.stage_id == StageId_5_3)
+			{
+				if (stage.song_step >= -64 && stage.song_step <= 248)
+				{
+					hudEnabled = 1;
+					noteEnabled = 1;
+					opponentNotesEnabled = 1;
+					playerNotesEnabled = 1;
+				}
+				if (stage.song_step >= 249 && stage.song_step <= 2400)
+				{
+					hudEnabled = 0;
+					noteEnabled = 1;
+					opponentNotesEnabled = 1;
+					playerNotesEnabled = 1;
+				}
+				else
+				{
+					hudEnabled = 1;
+					noteEnabled = 1;
+					opponentNotesEnabled = 1;
+					playerNotesEnabled = 1;
+				}
+			}
+			else if (stage.stage_id == StageId_6_2)
 			{
 				if (stage.song_step > -48 && stage.song_step <= 16)
 				{
@@ -6549,6 +6610,9 @@ void Stage_Tick(void)
 				case StageId_5_2:
 					stage.intro = true;
 				break;
+				case StageId_5_3:
+					stage.intro = false;
+				break;
 				case StageId_6_1:
 					stage.intro = false;
 				break;
@@ -6582,7 +6646,7 @@ void Stage_Tick(void)
 
 			if (playing && (stage.flag & STAGE_FLAG_JUST_STEP))
 			{
-				if (stage.stage_id == StageId_Max && stage.song_step == 3440)
+				if (stage.stage_id == StageId_5_3 && stage.song_step == 2336)
 					Audio_PlaySound(Sounds[5], 0x3fff);
 
 				//Check if screen should bump
@@ -6824,17 +6888,35 @@ void Stage_Tick(void)
 					if (stage.player_state[0].health > 20000)
 						stage.player_state[0].health = 20000;
 
-				if (stage.stage_id >= StageId_1_1 && stage.stage_id <= StageId_5_2)
+				if (stage.stage_id >= StageId_1_1 && stage.stage_id <= StageId_5_3)
 				{
-					if (stage.player != NULL)
-						Stage_DrawHealth(stage.player_state[0].health, stage.player, 1);
-						if (stage.opponent != NULL)
-							Stage_DrawHealth(stage.player_state[0].health, stage.opponent, -1);
+						if (stage.stage_id == StageId_5_3)
+						{
+							if (stage.song_step > 0 && stage.song_step <= 248)
+							{
+								if (stage.player != NULL)
+									Stage_DrawHealth(stage.player_state[0].health, stage.player, 1);
+								if (stage.opponent != NULL)
+									Stage_DrawHealth(stage.player_state[0].health, stage.opponent, -1);
 
-						if (stage.player_state[1].character != NULL)
-							Stage_DrawHealthBar(251 - (251 * stage.player_state[0].health / 20000), stage.player_state[1].character->health_bar);
-						if (stage.player_state[0].character != NULL)
-							Stage_DrawHealthBar(251, stage.player_state[0].character->health_bar);
+								if (stage.player_state[1].character != NULL)
+									Stage_DrawHealthBar(251 - (251 * stage.player_state[0].health / 20000), stage.player_state[1].character->health_bar);
+								if (stage.player_state[0].character != NULL)
+									Stage_DrawHealthBar(251, stage.player_state[0].character->health_bar);
+							}
+						}
+						else
+						{
+							if (stage.player != NULL)
+								Stage_DrawHealth(stage.player_state[0].health, stage.player, 1);
+							if (stage.opponent != NULL)
+								Stage_DrawHealth(stage.player_state[0].health, stage.opponent, -1);
+
+							if (stage.player_state[1].character != NULL)
+								Stage_DrawHealthBar(251 - (251 * stage.player_state[0].health / 20000), stage.player_state[1].character->health_bar);
+							if (stage.player_state[0].character != NULL)
+								Stage_DrawHealthBar(251, stage.player_state[0].character->health_bar);
+						}
 					}
 					else if (stage.stage_id == StageId_6_1)
 					{

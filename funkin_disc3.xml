@@ -40,8 +40,10 @@
 				<file name = "grid0.tim" type = "data" source = "iso/stage/grid/grid0.tim"/>
 				<file name = "grid1.tim" type = "data" source = "iso/stage/grid/grid1.tim"/>
 				<file name = "grid2.tim" type = "data" source = "iso/stage/grid/grid2.tim"/>
+				<file name = "grid3.tim" type = "data" source = "iso/stage/grid/grid3.tim"/>
 				<file name = "hude.tim" type = "data" source = "iso/stage/hudextra.tim"/>
 				<file name = "phase3.tim" type = "data" source = "iso/stage/phase3.tim"/>
+				<file name = "song342.tim" type = "data" source = "iso/stage/song342.tim"/>
 				<file name = "static.tim" type = "data" source = "iso/stage/static.tim"/>
 				<file name = "pause.tim" type = "data" source = "iso/stage/pause.tim"/>
 				<file name = "unown.tim" type = "data" source = "iso/stage/unown.tim"/>
@@ -73,6 +75,12 @@
     				<!-- Background art -->
     				<file name = "back.arc" type = "data" source = "iso/stages/week1/back.arc"/>
     			</dir>
+				<!-- Hill assets -->
+    			<dir name = "hill">
+    				<!-- Background art -->
+    				<file name = "back.arc" type = "data" source = "iso/stages/hill/back.arc"/>
+					<file name = "jump.arc" type = "data" source = "iso/stages/hill/jump.arc"/>
+    			</dir>
 			</dir>
 
 			<!-- Extra Mods2 charts -->
@@ -88,6 +96,12 @@
 				<file name = "5.2e.cht" type = "data" source = "iso/chart/frustration.json.cht"/>
 				<file name = "5.2n.cht" type = "data" source = "iso/chart/frustration.json.cht"/>
 				<file name = "5.2h.cht" type = "data" source = "iso/chart/frustration.json.cht"/>
+			</dir>
+			<dir name = "song342">
+				<!-- Song342 charts -->
+				<file name = "5.3e.cht" type = "data" source = "iso/chart/song342.json.cht"/>
+				<file name = "5.3n.cht" type = "data" source = "iso/chart/song342.json.cht"/>
+				<file name = "5.3h.cht" type = "data" source = "iso/chart/song342.json.cht"/>
 			</dir>
 		</dir>
 
@@ -121,7 +135,10 @@
 			<dir name = "ochar">
 				<!-- Dad assets -->
 				<file name = "dad.arc" type = "data" source = "iso/characters/dad/main.arc"/>
-
+				
+				<!-- Javier assets -->
+				<file name = "javier.arc" type = "data" source = "iso/characters/javier/main.arc"/>
+				
 				<!-- Menu Characters assets -->
 				<file name = "menuo.arc" type = "data" source = "iso/characters/menuo/main.arc"/>
 			</dir>
@@ -156,6 +173,7 @@
 				<file name = "intro2.vag" type = "data" source = "iso/sounds/stage/intro2.VAG"/>
 				<file name = "intro3.vag" type = "data" source = "iso/sounds/stage/intro3.VAG"/>
 				<file name = "hitstat.vag" type = "data" source = "iso/sounds/stage/hitstat.VAG"/>
+				<file name = "scrimer.vag" type = "data" source = "iso/sounds/stage/scrimer.VAG"/>
 				<file name = "miss1.vag" type = "data" source = "iso/sounds/player/miss1.VAG"/>
 				<file name = "miss2.vag" type = "data" source = "iso/sounds/player/miss2.VAG"/>
 				<file name = "miss3.vag" type = "data" source = "iso/sounds/player/miss3.VAG"/>
@@ -169,6 +187,8 @@
 				<file name = "menu3.xa" type = "xa" source = "iso/music/menu3.xa"/>
 				<dummy sectors="128"/>
 				<file name = "mod2a.xa" type = "xa" source = "iso/music/mod2a.xa"/>
+				<dummy sectors="128"/>
+				<file name = "mod2b.xa" type = "xa" source = "iso/music/mod2b.xa"/>
 				<dummy sectors="128"/>
 			</dir>
 

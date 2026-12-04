@@ -24,8 +24,10 @@ all: \
 	iso/stage/grid/grid0.tim \
 	iso/stage/grid/grid1.tim \
 	iso/stage/grid/grid2.tim \
+	iso/stage/grid/grid3.tim \
 	iso/stage/hudextra.tim \
 	iso/stage/phase3.tim \
+	iso/stage/song342.tim \
 	iso/stage/pause.tim \
 	iso/stage/unown.tim \
 	iso/characters/bf/main.arc \
@@ -44,6 +46,7 @@ all: \
 	iso/characters/monster/main.arc \
 	iso/characters/exep3/main.arc \
 	iso/characters/ticking/main.arc \
+	iso/characters/javier/main.arc \
 	iso/characters/ultram/main.arc \
 	iso/characters/orange/main.arc \
 	iso/characters/jerry/main.arc \
@@ -61,6 +64,8 @@ all: \
 	iso/stages/week2/back.arc \
 	iso/stages/week3/back.arc \
 	iso/stages/trio/back.arc \
+	iso/stages/hill/back.arc \
+	iso/stages/hill/jump.arc \
 	iso/stages/kitchen/back.arc \
 	iso/stages/kitchen/handa.arc \
 	iso/stages/kitchen/handb.arc \
@@ -121,6 +126,9 @@ iso/characters/ultram/main.arc: iso/characters/ultram/ultram0.tim iso/characters
 # Ticking Entity
 iso/characters/ticking/main.arc: iso/characters/ticking/ticking0.tim iso/characters/ticking/ticking1.tim iso/characters/ticking/ticking2.tim iso/characters/ticking/ticking3.tim iso/characters/ticking/ticking4.tim iso/characters/ticking/ticking5.tim iso/characters/ticking/ticking6.tim iso/characters/ticking/ticking7.tim iso/characters/ticking/ticking8.tim iso/characters/ticking/ticking9.tim iso/characters/ticking/tickin10.tim iso/characters/ticking/tickin11.tim iso/characters/ticking/tickin12.tim iso/characters/ticking/tickin13.tim iso/characters/ticking/tickin14.tim iso/characters/ticking/tickin15.tim iso/characters/ticking/tickin16.tim iso/characters/ticking/tickin17.tim iso/characters/ticking/tickin18.tim iso/characters/ticking/tickin19.tim iso/characters/ticking/tickin20.tim iso/characters/ticking/tickin21.tim iso/characters/ticking/tickin22.tim iso/characters/ticking/tickin23.tim iso/characters/ticking/tickin24.tim iso/characters/ticking/tickin25.tim iso/characters/ticking/tickin26.tim iso/characters/ticking/tickin27.tim iso/characters/ticking/tickin28.tim iso/characters/ticking/tickin29.tim iso/characters/ticking/tickin30.tim iso/characters/ticking/tickin31.tim iso/characters/ticking/tickin32.tim iso/characters/ticking/tickin33.tim iso/characters/ticking/tickin34.tim iso/characters/ticking/tickin35.tim iso/characters/ticking/tickin36.tim iso/characters/ticking/tickin37.tim iso/characters/ticking/tickin38.tim iso/characters/ticking/tickin39.tim 
 
+# Javier
+iso/characters/javier/main.arc: iso/characters/javier/sonic0.tim iso/characters/javier/sonic1.tim iso/characters/javier/sonic2.tim iso/characters/javier/sonic3.tim iso/characters/javier/sonic4.tim iso/characters/javier/sonic5.tim iso/characters/javier/sonic6.tim iso/characters/javier/sonic7.tim iso/characters/javier/sonic8.tim iso/characters/javier/sonic9.tim iso/characters/javier/sonic10.tim iso/characters/javier/sonic11.tim iso/characters/javier/sonic12.tim iso/characters/javier/sonic13.tim iso/characters/javier/sonic14.tim iso/characters/javier/sonic15.tim iso/characters/javier/sonic16.tim iso/characters/javier/carlos0.tim iso/characters/javier/carlos1.tim iso/characters/javier/javier0.tim iso/characters/javier/javier1.tim iso/characters/javier/javier2.tim iso/characters/javier/javier3.tim iso/characters/javier/javier4.tim iso/characters/javier/javier5.tim iso/characters/javier/javier6.tim iso/characters/javier/javier7.tim iso/characters/javier/javier8.tim 
+
 # Orange
 iso/characters/orange/main.arc: iso/characters/orange/orange0.tim iso/characters/orange/orange1.tim iso/characters/orange/orange2.tim iso/characters/orange/orange3.tim iso/characters/orange/orange4.tim iso/characters/orange/orange5.tim iso/characters/orange/scary0.tim iso/characters/orange/scary1.tim iso/characters/orange/scary2.tim iso/characters/orange/scary3.tim iso/characters/orange/scary4.tim iso/characters/orange/scary5.tim iso/characters/orange/scary6.tim iso/characters/orange/scary7.tim iso/characters/orange/scary8.tim iso/characters/orange/scary9.tim iso/characters/orange/scary10.tim iso/characters/orange/scary11.tim iso/characters/orange/scary12.tim
 
@@ -128,7 +136,7 @@ iso/characters/orange/main.arc: iso/characters/orange/orange0.tim iso/characters
 iso/characters/jerry/main.arc: iso/characters/jerry/jerry0.tim iso/characters/jerry/jerry1.tim iso/characters/jerry/jerry2.tim iso/characters/jerry/jerry3.tim iso/characters/jerry/jerry4.tim iso/characters/jerry/jerry5.tim iso/characters/jerry/jerry6.tim iso/characters/jerry/jerry7.tim iso/characters/jerry/jerry8.tim iso/characters/jerry/jerry9.tim iso/characters/jerry/jerry10.tim iso/characters/jerry/jerry11.tim iso/characters/jerry/jerry12.tim iso/characters/jerry/jerry13.tim iso/characters/jerry/jerry14.tim iso/characters/jerry/jerry15.tim iso/characters/jerry/jerry16.tim iso/characters/jerry/jerry17.tim iso/characters/jerry/jerry18.tim iso/characters/jerry/jerry19.tim iso/characters/jerry/jerry20.tim 
 
 # GF
-iso/characters/gf/main.arc: iso/characters/gf/gf0.tim iso/characters/gf/gf1.tim iso/characters/gf/gf2.tim iso/characters/gf/gf3.tim iso/characters/gf/gf4.tim iso/characters/gf/gf5.tim iso/characters/gf/gf6.tim iso/characters/gf/gf7.tim iso/characters/gf/gf8.tim iso/characters/gf/gf9.tim
+iso/characters/gf/main.arc: iso/characters/gf/gf0.tim iso/characters/gf/gf1.tim iso/characters/gf/gf2.tim iso/characters/gf/gf3.tim iso/characters/gf/gf4.tim iso/characters/gf/gf5.tim iso/characters/gf/gf6.tim iso/characters/gf/gf7.tim iso/characters/gf/gf8.tim iso/characters/gf/gf9.tim iso/characters/gf/gf10.tim
 iso/characters/gf/tut.arc: iso/characters/gf/tut0.tim iso/characters/gf/tut1.tim
 
 # Logan
@@ -159,6 +167,10 @@ iso/stages/week3/back.arc: iso/stages/week3/back0.tim iso/stages/week3/back1.tim
 
 # Trio Stage
 iso/stages/trio/back.arc: iso/stages/trio/back0.tim iso/stages/trio/back1.tim iso/stages/trio/back2.tim iso/stages/trio/back3.tim iso/stages/trio/back4.tim iso/stages/trio/back5.tim iso/stages/trio/back6.tim iso/stages/trio/back7.tim iso/stages/trio/back8.tim iso/stages/trio/back9.tim iso/stages/trio/back10.tim 
+
+# Javier Hill Stage
+iso/stages/hill/back.arc: iso/stages/hill/back0.tim iso/stages/hill/back1.tim iso/stages/hill/back2.tim iso/stages/hill/back3.tim
+iso/stages/hill/jump.arc: iso/stages/hill/jump0.tim iso/stages/hill/jump1.tim iso/stages/hill/jump2.tim iso/stages/hill/jump3.tim iso/stages/hill/jump4.tim iso/stages/hill/jump5.tim iso/stages/hill/jump6.tim iso/stages/hill/jump7.tim iso/stages/hill/jump8.tim iso/stages/hill/jump9.tim iso/stages/hill/jump10.tim iso/stages/hill/jump11.tim iso/stages/hill/jump12.tim iso/stages/hill/jump13.tim iso/stages/hill/jump14.tim iso/stages/hill/jump15.tim iso/stages/hill/jump16.tim iso/stages/hill/jump17.tim iso/stages/hill/jump18.tim iso/stages/hill/jump19.tim iso/stages/hill/jump20.tim iso/stages/hill/jump21.tim iso/stages/hill/jump22.tim iso/stages/hill/jump23.tim iso/stages/hill/jump24.tim iso/stages/hill/jump25.tim iso/stages/hill/jump26.tim
 
 # Kitchen
 iso/stages/kitchen/back.arc: iso/stages/kitchen/back0.tim iso/stages/kitchen/back1.tim iso/stages/kitchen/bg0.tim iso/stages/kitchen/bg1.tim iso/stages/kitchen/bg2.tim iso/stages/kitchen/cut0.tim

@@ -39,8 +39,11 @@
 				<file name = "hud0.tim" type = "data" source = "iso/stage/hud0.tim"/>
 				<file name = "grid0.tim" type = "data" source = "iso/stage/grid/grid0.tim"/>
 				<file name = "grid1.tim" type = "data" source = "iso/stage/grid/grid1.tim"/>
+				<file name = "grid2.tim" type = "data" source = "iso/stage/grid/grid2.tim"/>
+				<file name = "grid3.tim" type = "data" source = "iso/stage/grid/grid3.tim"/>
 				<file name = "hude.tim" type = "data" source = "iso/stage/hudextra.tim"/>
 				<file name = "phase3.tim" type = "data" source = "iso/stage/phase3.tim"/>
+				<file name = "song342.tim" type = "data" source = "iso/stage/song342.tim"/>
 				<file name = "static.tim" type = "data" source = "iso/stage/static.tim"/>
 				<file name = "pause.tim" type = "data" source = "iso/stage/pause.tim"/>
 				<file name = "unown.tim" type = "data" source = "iso/stage/unown.tim"/>
@@ -211,6 +214,7 @@
 				<file name = "intro2.vag" type = "data" source = "iso/sounds/stage/intro2.VAG"/>
 				<file name = "intro3.vag" type = "data" source = "iso/sounds/stage/intro3.VAG"/>
 				<file name = "hitstat.vag" type = "data" source = "iso/sounds/stage/hitstat.VAG"/>
+				<file name = "scrimer.vag" type = "data" source = "iso/sounds/stage/scrimer.VAG"/>
 				<file name = "miss1.vag" type = "data" source = "iso/sounds/player/miss1.VAG"/>
 				<file name = "miss2.vag" type = "data" source = "iso/sounds/player/miss2.VAG"/>
 				<file name = "miss3.vag" type = "data" source = "iso/sounds/player/miss3.VAG"/>

@@ -74,6 +74,8 @@ static const XA_TrackDef3 xa_tracks_disc3[] = {
 	//MOD2A.XA
 	{XA_Mod2A, XA_LENGTH(41178)}, //XA_Applecore
 	{XA_Mod2A, XA_LENGTH(29275)}, //XA_Frustration
+	//MOD2B.XA
+	{XA_Mod2B, XA_LENGTH(17600)}, //XA_Song342
 };
 
 static const XA_TrackDef4 xa_tracks_disc4[] = {
@@ -115,6 +117,7 @@ static const char *xa_paths_disc2[] = {
 static const char *xa_paths_disc3[] = {
 	"\\MUSIC\\MENU3.XA;1",   //XA_Menu3
 	"\\MUSIC\\MOD2A.XA;1", //XA_Mod2A
+	"\\MUSIC\\MOD2B.XA;1", //XA_Mod2B
 	NULL,
 };
 
@@ -204,7 +207,8 @@ static const XA_Mp3_3 xa_mp3s3[] = {
 	//MOD2A.XA
 	{"applecore", true}, //XA_Applecore
 	{"frustration", true}, //XA_Frustration
-
+	//MOD2B.XA
+	{"song342", true}, //XA_song342
 	{NULL, false}
 };
 

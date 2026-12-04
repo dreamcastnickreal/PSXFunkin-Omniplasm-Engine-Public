@@ -72,6 +72,7 @@ SRCS = src/main.c \
        src/stage/week3.c \
        src/stage/trio.c \
 	   src/stage/stars.c \
+	   src/stage/hill.c \
        src/stage/kitchen.c \
        src/animation.c \
        src/character.c \
@@ -87,6 +88,7 @@ SRCS = src/main.c \
        src/character/exep3.c \
        src/character/ultram.c \
 	   src/character/ticking.c \
+	   src/character/javier.c \
        src/character/apple.c \
 	   src/character/marvin.c \
        src/character/orange.c \
@@ -186,12 +188,15 @@ DISC2_INCLUDE = \
 # Disc3 extras (used on disc3: Dummy only; week1/3dbf unused)
 DISC3_INCLUDE = \
        src/menu.c \
+	   src/stage/week1.c \
        src/stage/dummy.c \
        src/stage/bvoid.c \
+	   src/stage/hill.c \
        src/character/bf.c \
 	   src/character/gabf.c \
        src/character/speaker.c \
        src/character/dad.c \
+	   src/character/javier.c \
        src/character/gf.c \
        src/character/menuo.c \
        src/character/menup.c \

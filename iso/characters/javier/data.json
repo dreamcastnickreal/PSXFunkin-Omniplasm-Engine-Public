@@ -1,0 +1,497 @@
+{
+"format": "psxfunkin-editor-v1",
+"characterName": "Javier",
+"spriteSheets": [
+{
+"name": "javier0",
+"tim": "javier0.tim",
+"png": "javier0.png"
+},
+{
+"name": "javier1",
+"tim": "javier1.tim",
+"png": "javier1.png"
+},
+{
+"name": "javier2",
+"tim": "javier2.tim",
+"png": "javier2.png"
+},
+{
+"name": "javier3",
+"tim": "javier3.tim",
+"png": "javier3.png"
+},
+{
+"name": "javier4",
+"tim": "javier4.tim",
+"png": "javier4.png"
+},
+{
+"name": "javier5",
+"tim": "javier5.tim",
+"png": "javier5.png"
+},
+{
+"name": "javier6",
+"tim": "javier6.tim",
+"png": "javier6.png"
+},
+{
+"name": "javier7",
+"tim": "javier7.tim",
+"png": "javier7.png"
+},
+{
+"name": "javier8",
+"tim": "javier8.tim",
+"png": "javier8.png"
+}
+],
+"frames": [
+{
+"texId": 0,
+"srcX": 0,
+"srcY": 0,
+"srcW": 135,
+"srcH": 150,
+"offX": 54,
+"offY": 4,
+"name": "Left"
+},
+{
+"texId": 1,
+"srcX": 0,
+"srcY": 0,
+"srcW": 130,
+"srcH": 150,
+"offX": 50,
+"offY": 4,
+"name": "Left"
+},
+{
+"texId": 2,
+"srcX": 0,
+"srcY": 0,
+"srcW": 129,
+"srcH": 148,
+"offX": 48,
+"offY": 1,
+"name": "Left"
+},
+{
+"texId": 2,
+"srcX": 129,
+"srcY": 0,
+"srcW": 121,
+"srcH": 146,
+"offX": 29,
+"offY": 0,
+"name": "Down"
+},
+{
+"texId": 3,
+"srcX": 0,
+"srcY": 0,
+"srcW": 111,
+"srcH": 146,
+"offX": 26,
+"offY": 0,
+"name": "Down"
+},
+{
+"texId": 3,
+"srcX": 111,
+"srcY": 0,
+"srcW": 110,
+"srcH": 146,
+"offX": 25,
+"offY": 0,
+"name": "Down"
+},
+{
+"texId": 4,
+"srcX": 0,
+"srcY": 0,
+"srcW": 96,
+"srcH": 185,
+"offX": 2,
+"offY": 39,
+"name": "Up"
+},
+{
+"texId": 4,
+"srcX": 96,
+"srcY": 0,
+"srcW": 88,
+"srcH": 178,
+"offX": 0,
+"offY": 32,
+"name": "Up"
+},
+{
+"texId": 5,
+"srcX": 0,
+"srcY": 0,
+"srcW": 90,
+"srcH": 175,
+"offX": 1,
+"offY": 29,
+"name": "Up"
+},
+{
+"texId": 5,
+"srcX": 90,
+"srcY": 0,
+"srcW": 110,
+"srcH": 160,
+"offX": 1,
+"offY": 14,
+"name": "Right"
+},
+{
+"texId": 6,
+"srcX": 0,
+"srcY": 0,
+"srcW": 103,
+"srcH": 145,
+"offX": 0,
+"offY": 0,
+"name": "Right"
+},
+{
+"texId": 6,
+"srcX": 103,
+"srcY": 0,
+"srcW": 101,
+"srcH": 145,
+"offX": 1,
+"offY": 0,
+"name": "Right"
+},
+{
+"texId": 7,
+"srcX": 0,
+"srcY": 0,
+"srcW": 81,
+"srcH": 146,
+"offX": 0,
+"offY": 0,
+"name": "Idle"
+},
+{
+"texId": 7,
+"srcX": 81,
+"srcY": 0,
+"srcW": 84,
+"srcH": 145,
+"offX": 1,
+"offY": 0,
+"name": "Idle"
+},
+{
+"texId": 7,
+"srcX": 165,
+"srcY": 0,
+"srcW": 82,
+"srcH": 146,
+"offX": 1,
+"offY": 0,
+"name": "Idle"
+},
+{
+"texId": 8,
+"srcX": 0,
+"srcY": 0,
+"srcW": 82,
+"srcH": 146,
+"offX": 1,
+"offY": 0,
+"name": "Idle"
+}
+],
+"animationIndices": {
+"Left": [
+0,
+1,
+2
+],
+"Down": [
+3,
+4,
+5
+],
+"Up": [
+6,
+7,
+8
+],
+"Right": [
+9,
+10,
+11
+],
+"Idle": [
+12,
+13,
+14,
+15
+]
+},
+"timArchivePath": "main.arc",
+"animations": [
+{
+"anim_type": 0,
+"data": [
+[
+"javier0",
+[
+0,
+0,
+135,
+150
+],
+[
+54,
+4
+]
+],
+[
+"javier1",
+[
+0,
+0,
+130,
+150
+],
+[
+50,
+4
+]
+],
+[
+"javier2",
+[
+0,
+0,
+129,
+148
+],
+[
+48,
+1
+]
+]
+],
+"end": "ASCR_BACK, 2",
+"loop": false,
+"name": "Left",
+"speed": 12
+},
+{
+"anim_type": 0,
+"data": [
+[
+"javier2",
+[
+129,
+0,
+121,
+146
+],
+[
+29,
+0
+]
+],
+[
+"javier3",
+[
+0,
+0,
+111,
+146
+],
+[
+26,
+0
+]
+],
+[
+"javier3",
+[
+111,
+0,
+110,
+146
+],
+[
+25,
+0
+]
+]
+],
+"end": "ASCR_BACK, 2",
+"loop": false,
+"name": "Down",
+"speed": 12
+},
+{
+"anim_type": 0,
+"data": [
+[
+"javier4",
+[
+0,
+0,
+96,
+185
+],
+[
+2,
+39
+]
+],
+[
+"javier4",
+[
+96,
+0,
+88,
+178
+],
+[
+0,
+32
+]
+],
+[
+"javier5",
+[
+0,
+0,
+90,
+175
+],
+[
+1,
+29
+]
+]
+],
+"end": "ASCR_BACK, 2",
+"loop": false,
+"name": "Up",
+"speed": 12
+},
+{
+"anim_type": 0,
+"data": [
+[
+"javier5",
+[
+90,
+0,
+110,
+160
+],
+[
+1,
+14
+]
+],
+[
+"javier6",
+[
+0,
+0,
+103,
+145
+],
+[
+0,
+0
+]
+],
+[
+"javier6",
+[
+103,
+0,
+101,
+145
+],
+[
+1,
+0
+]
+]
+],
+"end": "ASCR_BACK, 2",
+"loop": false,
+"name": "Right",
+"speed": 12
+},
+{
+"anim_type": 0,
+"data": [
+[
+"javier7",
+[
+0,
+0,
+81,
+146
+],
+[
+0,
+0
+]
+],
+[
+"javier7",
+[
+81,
+0,
+84,
+145
+],
+[
+1,
+0
+]
+],
+[
+"javier7",
+[
+165,
+0,
+82,
+146
+],
+[
+1,
+0
+]
+],
+[
+"javier8",
+[
+0,
+0,
+82,
+146
+],
+[
+1,
+0
+]
+]
+],
+"end": "ASCR_BACK, 2",
+"loop": false,
+"name": "Idle",
+"speed": 12
+}
+]
+}

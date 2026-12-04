@@ -76,6 +76,7 @@ typedef enum
 	
 	StageId_5_1, //Applecore
 	StageId_5_2, //Frustration
+	StageId_5_3, //Song342
 	
 	StageId_6_1, //Aethos
 	StageId_6_2, //Rotten Smoothie

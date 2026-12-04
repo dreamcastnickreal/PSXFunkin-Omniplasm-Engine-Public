@@ -419,7 +419,7 @@ void Menu_Load(MenuPage page)
 					want = 1;
 				else if (req->id <= (unsigned)StageId_4_10)
 					want = 2;
-				else if (req->id <= (unsigned)StageId_5_2)
+				else if (req->id <= (unsigned)StageId_5_3)
 					want = 3;
 				else
 					want = 4;
@@ -695,7 +695,7 @@ void Menu_Tick(void)
 			if (currentDisc == 1)
 			{
 				menu.font_arial.draw(&menu.font_arial,
-					"PSXFunkin Omniplasm Engine V1.1 - Disc 1",
+					"PSXFunkin Omniplasm Engine V1.2 - Disc 1",
 					16,
 					SCREEN_HEIGHT - 32,
 					FontAlign_Left
@@ -704,7 +704,7 @@ void Menu_Tick(void)
 			if (currentDisc == 2)
 			{
 				menu.font_arial.draw(&menu.font_arial,
-					"PSXFunkin Omniplasm Engine V1.1 - Disc 2",
+					"PSXFunkin Omniplasm Engine V1.2 - Disc 2",
 					16,
 					SCREEN_HEIGHT - 32,
 					FontAlign_Left
@@ -713,7 +713,7 @@ void Menu_Tick(void)
 			if (currentDisc == 3)
 			{
 				menu.font_arial.draw(&menu.font_arial,
-					"PSXFunkin Omniplasm Engine V1.1 - Disc 3",
+					"PSXFunkin Omniplasm Engine V1.2 - Disc 3",
 					16,
 					SCREEN_HEIGHT - 32,
 					FontAlign_Left
@@ -722,7 +722,7 @@ void Menu_Tick(void)
 			if (currentDisc == 4)
 			{
 				menu.font_arial.draw(&menu.font_arial,
-					"PSXFunkin Omniplasm Engine V1.1 - Disc 4",
+					"PSXFunkin Omniplasm Engine V1.2 - Disc 4",
 					16,
 					SCREEN_HEIGHT - 32,
 					FontAlign_Left
@@ -1099,6 +1099,7 @@ void Menu_Tick(void)
 				{StageId_4_10, 0xFF9271FD, "CUBEROOT", 32},
 				{StageId_5_1, 0xFF9271FD, "APPLECORE", 33},
 				{StageId_5_2, 0xFF9271FD, "FRUSTRATION", 32},
+				{StageId_5_3, 0xFF9271FD, "SONG342", 34},
 				{StageId_6_1, 0xFFFFCC33, "AETHOS", 25},
 				{StageId_6_2, 0xFFA57D4D, "ROTTEN SMOOTHIE", 26},
 				{StageId_6_3, 0xFF9E3A3A, "TWIDDLEFINGER", 27},
@@ -1519,7 +1520,7 @@ void Menu_Tick(void)
 		{
 			required_disc = 2;
 		}
-			else if (menu.page_param.stage.id <= StageId_5_2)
+			else if (menu.page_param.stage.id <= StageId_5_3)
 			{
 				required_disc = 3;
 			}
